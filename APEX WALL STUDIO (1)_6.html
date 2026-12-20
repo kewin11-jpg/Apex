@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>APEX WALL STUDIO — Editorial Anime Poster & Wallpaper Engine</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#06070b',
+            panel: '#0d0f17',
+            panelHover: '#151926',
+            line: 'rgba(255,255,255,0.09)',
+            cyanAccent: '#06b6d4',
+            goldAccent: '#f59e0b',
+            roseAccent: '#f43f5e'
+          },
+          fontFamily: {
+            orbitron: ['"Orbitron"', 'sans-serif'],
+            bebas: ['"Bebas Neue"', 'sans-serif'],
+            oswald: ['"Oswald"', 'sans-serif'],
+            inter: ['"Inter"', 'sans-serif'],
+            jp: ['"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@600;700;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background-color: #06070b;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #06070b; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(6, 182, 212, 0.55); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #1c2130;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 2px solid #06070b;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.55);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 2px solid #06070b;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.55);
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 6px;
+    }
+
+    .stage-bg {
+      background-color: #050609;
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(6, 182, 212, 0.08) 0%, transparent 65%),
+        linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      contain: layout style paint;
+    }
+
+    #preview-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      display: block;
+      will-change: transform;
+      transform: translateZ(0);
+    }
+
+
+    input, textarea, select, [contenteditable="true"] {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      touch-action: manipulation;
+    }
+
+    .mobile-stage-full {
+      height: calc(100dvh - 3rem - 4.25rem) !important;
+      max-height: none !important;
+      flex: 1 1 auto !important;
+    }
+  </style>
+</head>
+
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden bg-obsidian text-zinc-100">
+
+  <!-- Hidden reusable file inputs for adding/replacing image on any layer -->
+  <input id="input-replace-image" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+  <input id="input-add-image-on-layer" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] bg-panel/95 border border-cyanAccent/50 text-zinc-100 px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-medium opacity-0 -translate-y-2 pointer-events-none transition-all duration-200 backdrop-blur-md">
+    <span class="w-2 h-2 rounded-full bg-goldAccent animate-pulse"></span>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <!-- TOP HEADER TOOLBAR -->
+  <header class="h-12 bg-panel/95 border-b border-line px-2.5 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 backdrop-blur-md">
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-goldAccent via-amber-500 to-cyanAccent flex items-center justify-center font-orbitron font-black text-obsidian text-[11px] shadow-lg shadow-cyanAccent/20">AX</div>
+      <div class="hidden sm:block leading-tight">
+        <div class="font-orbitron font-bold text-xs tracking-widest text-white flex items-center gap-1">
+          APEX <span class="text-goldAccent">WALL</span>
+        </div>
+        <div class="text-[9px] text-cyanAccent/80 tracking-[0.2em] font-mono">STUDIO ENGINE v3</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 min-w-0">
+      <select id="select-res" title="Target Wallpaper Resolution" class="bg-obsidian border border-line hover:border-cyanAccent/60 text-zinc-100 text-[11px] font-medium rounded-lg px-2 py-1.5 outline-none cursor-pointer max-w-[116px] sm:max-w-none truncate">
+        <option value="1920x1080">FHD 16:9</option>
+        <option value="2560x1440">QHD 16:9</option>
+        <option value="3840x2160">4K 16:9</option>
+        <option value="1080x1920">Mobile 9:16</option>
+      </select>
+
+      <button id="btn-undo" title="Undo (Ctrl+Z)" class="p-1.5 rounded-lg bg-obsidian border border-line hover:border-cyanAccent/50 text-zinc-300 hover:text-white disabled:opacity-35 transition cursor-pointer shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>
+      </button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)" class="p-1.5 rounded-lg bg-obsidian border border-line hover:border-cyanAccent/50 text-zinc-300 hover:text-white disabled:opacity-35 transition cursor-pointer shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5-5-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg>
+      </button>
+
+      <button id="btn-live" title="Toggle Live FX Motion" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-line text-zinc-200 hover:border-goldAccent/60 text-[11px] font-semibold transition cursor-pointer flex items-center gap-1.5 shrink-0">
+        <span id="live-dot" class="w-2 h-2 rounded-full bg-zinc-600"></span>
+        <span class="hidden sm:inline">Live FX</span>
+      </button>
+    </div>
+
+    <div class="hidden lg:flex items-center gap-1.5 shrink-0">
+      <button id="btn-save-json" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-line hover:border-zinc-500 text-zinc-300 text-[11px] font-medium transition cursor-pointer">Save</button>
+      <label class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-line hover:border-zinc-500 text-zinc-300 text-[11px] font-medium transition cursor-pointer">
+        Load
+        <input id="input-load-json" type="file" accept="application/json" class="hidden" />
+      </label>
+      <div class="h-5 w-[1px] bg-line mx-0.5"></div>
+      <button id="btn-export-png" class="px-2.5 py-1.5 rounded-lg bg-cyanAccent hover:bg-cyan-400 text-obsidian font-bold text-[11px] transition cursor-pointer">PNG</button>
+      <button id="btn-export-jpg" class="px-2.5 py-1.5 rounded-lg bg-obsidian border border-goldAccent/60 hover:border-goldAccent text-goldAccent font-bold text-[11px] transition cursor-pointer">JPG</button>
+      <select id="video-duration" title="Loop Duration" class="bg-obsidian border border-line hover:border-goldAccent/60 text-zinc-100 text-[11px] font-semibold rounded-lg px-1.5 py-1.5 outline-none cursor-pointer">
+        <option value="5">5s</option>
+        <option value="10">10s</option>
+        <option value="15">15s</option>
+      </select>
+      <button id="btn-export-video" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-goldAccent to-roseAccent hover:opacity-90 text-white font-bold text-[11px] transition cursor-pointer">Video</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-h-0">
+
+    <!-- DESKTOP LEFT PANEL -->
+    <aside id="left-panel" class="hidden lg:flex w-72 bg-panel border-r border-line flex-col shrink-0 z-20 min-h-0">
+      <div class="grid grid-cols-3 border-b border-line text-[11px] font-semibold shrink-0">
+        <button id="dt-tab-layers" class="py-2.5 text-cyanAccent border-b-2 border-cyanAccent bg-cyanAccent/5 cursor-pointer transition">Layers</button>
+        <button id="dt-tab-templates" class="py-2.5 text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent cursor-pointer transition">Templates</button>
+        <button id="dt-tab-effects" class="py-2.5 text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent cursor-pointer transition">Effects</button>
+      </div>
+
+      <!-- Layers Pane -->
+      <div id="pane-layers" class="flex-1 flex flex-col overflow-hidden min-h-0">
+        <div class="p-2.5 border-b border-line space-y-2 shrink-0">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Add Layer</span>
+            <button id="btn-select-bg" class="text-[10px] font-semibold text-goldAccent hover:underline cursor-pointer">Canvas BG & FX</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <label class="py-2 px-2 rounded-lg bg-obsidian hover:bg-panelHover border border-line hover:border-cyanAccent/60 text-zinc-100 font-medium text-center cursor-pointer transition">
+              + Image
+              <input id="input-add-image" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            </label>
+            <button id="btn-add-text" class="py-2 px-2 rounded-lg bg-obsidian hover:bg-panelHover border border-line hover:border-cyanAccent/60 text-zinc-100 font-medium cursor-pointer transition">+ Text</button>
+            <button id="btn-add-glow" class="py-2 px-2 rounded-lg bg-obsidian hover:bg-panelHover border border-line hover:border-goldAccent/60 text-goldAccent font-medium cursor-pointer transition">+ Glow Orb</button>
+            <button id="btn-add-shape" class="py-2 px-2 rounded-lg bg-obsidian hover:bg-panelHover border border-line hover:border-cyanAccent/60 text-zinc-100 font-medium cursor-pointer transition">+ Shape</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+            <button id="btn-add-wanted" class="py-1.5 px-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/50 text-amber-300 font-semibold cursor-pointer transition">+ Wanted Card</button>
+            <button id="btn-add-manga" class="py-1.5 px-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/50 text-rose-300 font-semibold cursor-pointer transition">+ Manga Strip</button>
+            <button id="btn-add-watermark" class="py-1.5 px-2 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-semibold cursor-pointer transition">+ Watermark</button>
+            <button id="btn-add-brushtag" class="py-1.5 px-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-400/50 text-purple-300 font-semibold cursor-pointer transition">+ Brush Tag</button>
+          </div>
+        </div>
+        <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1.5 min-h-0"></div>
+      </div>
+
+      <!-- Templates Pane -->
+      <div id="pane-templates" class="hidden flex-1 overflow-y-auto p-2.5 space-y-2.5 min-h-0">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Presets Library (30)</span>
+          <span id="tpl-count" class="text-[9px] font-mono text-cyanAccent">30 shown</span>
+        </div>
+        <div id="tpl-filters" class="flex flex-wrap gap-1 px-0.5"></div>
+        <div id="templates-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Effects Pane -->
+      <div id="pane-effects" class="hidden flex-1 overflow-y-auto p-3 space-y-4 text-xs min-h-0"></div>
+    </aside>
+
+    <!-- CENTER LIVE CANVAS STAGE -->
+    <main id="canvas-stage" class="stage-bg flex flex-col relative shrink-0 lg:shrink lg:flex-1 h-[38dvh] lg:h-auto border-b lg:border-b-0 border-line order-1 lg:order-2 transition-all duration-200 min-h-0">
+      <div id="video-overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-panel border border-goldAccent/50 rounded-2xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+          <div id="video-rec-label" class="font-orbitron font-bold text-sm text-white tracking-wider">RECORDING 5s LOOP</div>
+          <div class="w-full h-2.5 bg-obsidian rounded-full overflow-hidden border border-line">
+            <div id="video-bar" class="h-full bg-gradient-to-r from-cyanAccent via-goldAccent to-roseAccent w-0 transition-all duration-100"></div>
+          </div>
+          <div id="video-pct" class="font-mono text-xs text-goldAccent font-bold">0%</div>
+        </div>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center p-2.5 sm:p-5 overflow-hidden min-h-0 w-full h-full">
+        <canvas id="preview-canvas" width="960" height="540"></canvas>
+      </div>
+
+      <div class="h-6 bg-panel/90 border-t border-line/80 px-2.5 flex items-center justify-between text-[10px] text-zinc-400 font-mono shrink-0 gap-2">
+        <span class="truncate">Drag to move • Wheel scale • Arrows nudge • Del remove</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="perf-badge" class="text-goldAccent font-semibold">-- ms</span>
+          <span id="status-right" class="text-cyanAccent">960×540 • 1920×1080</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- MOBILE ACTIVE PANEL HOST -->
+    <section id="mobile-panel-host" class="lg:hidden flex-1 bg-panel overflow-hidden flex flex-col order-2 min-h-0"></section>
+
+    <!-- DESKTOP RIGHT PANEL -->
+    <aside id="right-panel" class="hidden lg:flex w-80 bg-panel border-l border-line flex-col shrink-0 z-20 order-3 min-h-0">
+      <div class="h-10 px-3 border-b border-line flex items-center justify-between shrink-0 bg-obsidian/50">
+        <span id="inspector-title" class="text-[11px] font-bold uppercase tracking-widest text-goldAccent truncate">Canvas Properties</span>
+        <span id="inspector-type" class="text-[9px] px-1.5 py-0.5 rounded bg-obsidian border border-line text-cyanAccent font-mono shrink-0">GLOBAL</span>
+      </div>
+      <div id="pane-properties" class="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs min-h-0"></div>
+    </aside>
+
+    <!-- MOBILE EXPORT PANE -->
+    <div id="pane-export" class="hidden flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs min-h-0">
+      <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Export Full-Res Wallpaper</div>
+      <button id="mob-export-png" class="w-full py-3 px-3.5 rounded-xl bg-cyanAccent hover:bg-cyan-400 text-obsidian font-bold text-xs flex items-center justify-between shadow-lg shadow-cyanAccent/20 transition cursor-pointer">
+        <span>PNG (Lossless Full-Res)</span>
+        <span class="font-mono text-[10px] bg-black/20 px-2 py-0.5 rounded">.PNG</span>
+      </button>
+      <button id="mob-export-jpg" class="w-full py-3 px-3.5 rounded-xl bg-obsidian border border-goldAccent/60 hover:border-goldAccent text-goldAccent font-bold text-xs flex items-center justify-between transition cursor-pointer">
+        <span>JPG (High Quality 94%)</span>
+        <span class="font-mono text-[10px] bg-goldAccent/15 px-2 py-0.5 rounded">.JPG</span>
+      </button>
+      <div class="grid grid-cols-3 gap-2">
+        <select id="mob-video-duration" class="col-span-3 bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200 text-xs font-semibold">
+          <option value="5">5 Second Loop</option>
+          <option value="10">10 Second Loop</option>
+          <option value="15">15 Second Loop</option>
+        </select>
+      </div>
+      <button id="mob-export-video" class="w-full py-3 px-3.5 rounded-xl bg-gradient-to-r from-goldAccent to-roseAccent text-white font-bold text-xs flex items-center justify-between shadow-lg shadow-roseAccent/20 transition cursor-pointer">
+        <span id="mob-video-label">Record 5s Animated Loop</span>
+        <span class="font-mono text-[10px] bg-black/25 px-2 py-0.5 rounded">MP4/WebM</span>
+      </button>
+
+      <div class="border-t border-line pt-3 space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Project File</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="mob-save-json" class="py-2.5 rounded-lg bg-obsidian border border-line text-zinc-200 font-semibold text-xs">Save JSON</button>
+          <label class="py-2.5 rounded-lg bg-obsidian border border-line text-zinc-200 font-semibold text-xs text-center cursor-pointer">
+            Load JSON
+            <input id="mob-load-json" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="lg:hidden relative z-50 bg-panel border-t border-line grid grid-cols-6 items-stretch shrink-0 text-[10px] font-semibold px-1 pt-1" style="padding-bottom: max(0.55rem, env(safe-area-inset-bottom));">
+    <button data-mob-tab="layers" id="mob-tab-layers" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-cyanAccent bg-cyanAccent/10 border-t-2 border-cyanAccent">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      <span class="truncate">Layers</span>
+    </button>
+    <button data-mob-tab="templates" id="mob-tab-templates" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-zinc-400 border-t-2 border-transparent">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="truncate">Presets</span>
+    </button>
+    <button data-mob-tab="effects" id="mob-tab-effects" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-zinc-400 border-t-2 border-transparent">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l1.8 5.5L19 9l-5.2 1.5L12 16l-1.8-5.5L5 9l5.2-1.5L12 2z"/></svg>
+      <span class="truncate">FX</span>
+    </button>
+    <button data-mob-tab="properties" id="mob-tab-properties" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-zinc-400 border-t-2 border-transparent">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+      <span class="truncate">Props</span>
+    </button>
+    <button data-mob-tab="export" id="mob-tab-export" class="mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-zinc-400 border-t-2 border-transparent">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+      <span class="truncate">Export</span>
+    </button>
+    <button id="mob-tab-full" class="flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-goldAccent border-t-2 border-transparent">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+      <span id="mob-full-label" class="truncate">Full</span>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function showToast(msg, isError) {
+        try {
+          const t = document.getElementById('toast');
+          const m = document.getElementById('toast-msg');
+          if (!t || !m) return;
+          m.textContent = msg;
+          t.classList.toggle('border-roseAccent/70', !!isError);
+          t.classList.toggle('border-cyanAccent/50', !isError);
+          t.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+          clearTimeout(showToast._timer);
+          showToast._timer = setTimeout(() => {
+            t.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+          }, isError ? 3600 : 2400);
+        } catch (ignore) {}
+      }
+
+      function boot() {
+        try {
+          const BUILTIN_SVGS = {
+            heroPlaceholder: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 960"><defs><linearGradient id="hpG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.72"/></linearGradient></defs><circle cx="400" cy="310" r="145" fill="none" stroke="#fef08a" stroke-width="6" stroke-dasharray="18 10" opacity="0.85"/><path d="M230,900 L285,540 C305,465 495,465 515,540 L570,900 Z" fill="url(#hpG)" stroke="#0f172a" stroke-width="6"/><circle cx="400" cy="330" r="105" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/><path d="M270,275 Q400,175 530,275 L505,315 Q400,248 295,315 Z" fill="#fef08a" stroke="#0f172a" stroke-width="5"/><text x="400" y="655" text-anchor="middle" fill="#0f172a" font-family="Bebas Neue, sans-serif" font-size="56" letter-spacing="4">REPLACE WITH PNG</text><text x="400" y="710" text-anchor="middle" fill="#334155" font-family="Inter, sans-serif" font-size="24" font-weight="700">TAP REPLACE PNG IN INSPECTOR</text></svg>',
+            shadowMonarch: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><defs><linearGradient id="smGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs><polygon points="400,60 680,260 595,820 205,820 120,260" fill="none" stroke="url(#smGrad)" stroke-width="5" opacity="0.78"/><polygon points="400,135 605,295 540,745 260,745 195,295" fill="none" stroke="#06b6d4" stroke-width="2" stroke-dasharray="14 10" opacity="0.65"/><path d="M265,880 L305,495 C320,425 480,425 495,495 L535,880 Z" fill="#0d1020" stroke="#8b5cf6" stroke-width="5"/><circle cx="400" cy="308" r="88" fill="#0b0e1a" stroke="#06b6d4" stroke-width="5"/><path d="M320,298 Q400,254 480,298 L466,338 Q400,312 334,338 Z" fill="#06b6d4"/><path d="M200,550 L600,210" stroke="#8b5cf6" stroke-width="7" stroke-linecap="round" opacity="0.88"/></svg>',
+            crimsonRonin: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="360" r="245" fill="#dc2626" opacity="0.22"/><circle cx="400" cy="360" r="195" fill="none" stroke="#f59e0b" stroke-width="5" stroke-dasharray="22 12"/><ellipse cx="400" cy="315" rx="200" ry="44" fill="#140c0d" stroke="#f59e0b" stroke-width="5"/><path d="M288,312 C310,208 490,208 512,312 Z" fill="#140c0d" stroke="#f59e0b" stroke-width="5"/><path d="M258,880 L304,470 C320,415 480,415 496,470 L542,880 Z" fill="#1a0d10" stroke="#f43f5e" stroke-width="5"/><path d="M115,665 L695,215" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/></svg>',
+            spiderVerse: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="360" r="225" fill="none" stroke="#f43f5e" stroke-width="6" stroke-dasharray="22 12"/><polygon points="400,115 625,390 400,775 175,390" fill="none" stroke="#06b6d4" stroke-width="5" opacity="0.88"/><path d="M248,890 L294,470 C310,415 490,415 506,470 L552,890 Z" fill="#0b1021" stroke="#f43f5e" stroke-width="5"/><ellipse cx="400" cy="315" rx="84" ry="104" fill="#e11d48" stroke="#09090d" stroke-width="5"/><path d="M332,305 Q365,278 389,320 Q355,344 332,305 Z" fill="#f8fafc"/><path d="M468,305 Q435,278 411,320 Q445,344 468,305 Z" fill="#f8fafc"/></svg>',
+            gothamNoir: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="320" r="235" fill="#38bdf8" opacity="0.1"/><path d="M175,880 L258,440 L330,390 L335,225 L376,285 L424,285 L465,225 L470,390 L542,440 L625,880 Z" fill="#0b0f17" stroke="#38bdf8" stroke-width="4"/><polygon points="354,335 386,342 354,350" fill="#e0f2fe"/><polygon points="446,335 414,342 446,350" fill="#e0f2fe"/><path d="M308,540 Q400,514 492,540 Q445,570 400,590 Q355,570 308,540 Z" fill="#38bdf8" opacity="0.88"/></svg>',
+            ironTech: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="400" r="255" fill="none" stroke="#fbbf24" stroke-width="4" opacity="0.72"/><polygon points="400,155 605,272 605,508 400,625 195,508 195,272" fill="none" stroke="#ef4444" stroke-width="5" opacity="0.78"/><path d="M258,880 L294,480 C315,435 485,435 506,480 L542,880 Z" fill="#7f1d1d" stroke="#fbbf24" stroke-width="5"/><rect x="328" y="238" width="144" height="172" rx="52" fill="#991b1b" stroke="#fbbf24" stroke-width="5"/><rect x="346" y="305" width="44" height="12" rx="4" fill="#fef08a"/><rect x="410" y="305" width="44" height="12" rx="4" fill="#fef08a"/><circle cx="400" cy="545" r="35" fill="#38bdf8" stroke="#fef08a" stroke-width="6"/></svg>',
+            cyberHorizon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><defs><linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#facc15"/><stop offset="55%" stop-color="#f97316"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><circle cx="400" cy="390" r="220" fill="url(#sunGrad)"/><rect x="160" y="420" width="480" height="12" fill="#090616"/><rect x="160" y="455" width="480" height="18" fill="#090616"/><rect x="160" y="498" width="480" height="24" fill="#090616"/><polygon points="80,620 260,410 410,560 560,380 730,620" fill="#110a24" stroke="#22d3ee" stroke-width="4"/><line x1="60" y1="620" x2="740" y2="620" stroke="#ec4899" stroke-width="6"/><line x1="400" y1="620" x2="80" y2="880" stroke="#22d3ee" stroke-width="3" opacity="0.7"/><line x1="400" y1="620" x2="720" y2="880" stroke="#22d3ee" stroke-width="3" opacity="0.7"/></svg>',
+            amoledVoidGold: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><defs><linearGradient id="vgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><circle cx="400" cy="450" r="270" fill="none" stroke="url(#vgGrad)" stroke-width="4"/><circle cx="400" cy="450" r="228" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="10 10" opacity="0.65"/><polygon points="400,145 645,450 400,755 155,450" fill="none" stroke="url(#vgGrad)" stroke-width="3"/><circle cx="400" cy="450" r="14" fill="#fbbf24"/></svg>',
+            neonTokyo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><rect x="40" y="420" width="90" height="440" fill="#090b16" stroke="#06b6d4" stroke-width="2"/><rect x="140" y="300" width="115" height="560" fill="#0c0f1e" stroke="#ec4899" stroke-width="2"/><rect x="268" y="210" width="100" height="650" fill="#080a14" stroke="#22d3ee" stroke-width="2"/><rect x="382" y="340" width="125" height="520" fill="#0c0f1e" stroke="#f43f5e" stroke-width="2"/><rect x="520" y="250" width="110" height="610" fill="#090b16" stroke="#06b6d4" stroke-width="2"/><rect x="644" y="390" width="110" height="470" fill="#0c0f1e" stroke="#a855f7" stroke-width="2"/><line x1="20" y1="860" x2="780" y2="860" stroke="#ec4899" stroke-width="4" opacity="0.7"/></svg>',
+            sakuraSunset: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><defs><linearGradient id="sakSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="55%" stop-color="#fb923c"/><stop offset="100%" stop-color="#f472b6"/></linearGradient></defs><circle cx="400" cy="400" r="210" fill="url(#sakSun)"/><path d="M40,680 L230,450 L390,610 L545,420 L760,680 Z" fill="#1e1130"/><path d="M120,760 L330,540 L485,675 L645,510 L780,760 Z" fill="#120a21"/></svg>',
+            lunarMinimal: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="380" r="190" fill="#e2e8f0" opacity="0.9"/><circle cx="465" cy="350" r="180" fill="#06070b"/><line x1="160" y1="680" x2="640" y2="680" stroke="#94a3b8" stroke-width="2" opacity="0.45"/></svg>',
+            emeraldMatrix: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="450" r="260" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="28 14" opacity="0.65"/><circle cx="400" cy="450" r="195" fill="none" stroke="#34d399" stroke-width="3"/><polygon points="400,220 595,550 205,550" fill="#064e3b" fill-opacity="0.3" stroke="#6ee7b7" stroke-width="3"/></svg>',
+            bloodMoon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="390" r="215" fill="#dc2626" opacity="0.88"/><circle cx="400" cy="390" r="245" fill="none" stroke="#f87171" stroke-width="3" opacity="0.4"/><path d="M0,740 L180,620 L330,710 L510,585 L680,695 L800,610 L800,900 L0,900 Z" fill="#090507"/></svg>',
+            arcticFrost: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><path d="M-20,560 C180,430 340,660 540,510 C670,415 740,470 830,430 L830,910 L-20,910 Z" fill="#1e293b" opacity="0.65"/><path d="M-20,640 C210,510 380,740 580,585 C700,490 760,550 830,520 L830,910 L-20,910 Z" fill="#0f172a" stroke="#7dd3fc" stroke-width="2" opacity="0.85"/></svg>',
+            violetSynth: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="400" r="180" fill="none" stroke="#e879f9" stroke-width="3"/><ellipse cx="400" cy="400" rx="180" ry="60" fill="none" stroke="#22d3ee" stroke-width="2"/><ellipse cx="400" cy="400" rx="60" ry="180" fill="none" stroke="#22d3ee" stroke-width="2"/></svg>',
+            goldenKatana: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><circle cx="400" cy="440" r="220" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="18 10" opacity="0.6"/><path d="M120,760 L665,135 L695,155 L155,785 Z" fill="#fef08a" stroke="#f59e0b" stroke-width="2"/></svg>',
+            obsidianGeo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><polygon points="400,150 675,650 125,650" fill="none" stroke="#e2e8f0" stroke-width="4" opacity="0.8"/><polygon points="400,255 580,595 220,595" fill="none" stroke="#64748b" stroke-width="2" opacity="0.6"/><circle cx="400" cy="465" r="82" fill="none" stroke="#f59e0b" stroke-width="2.5"/></svg>',
+            onePieceWantedFrame: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 960"><defs><linearGradient id="opPaper" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d8be8e"/><stop offset="50%" stop-color="#c4a26c"/><stop offset="100%" stop-color="#9e7a46"/></linearGradient></defs><rect x="16" y="16" width="668" height="928" rx="8" fill="url(#opPaper)" stroke="#3b2611" stroke-width="10"/><rect x="34" y="34" width="632" height="892" rx="4" fill="none" stroke="#4a3016" stroke-width="4" stroke-dasharray="18 8"/><rect x="66" y="210" width="568" height="405" fill="#23190f" stroke="#3b2611" stroke-width="8"/><text x="350" y="435" text-anchor="middle" fill="#a78655" font-family="Inter, sans-serif" font-size="22" font-weight="700" letter-spacing="4">DROP CHARACTER PNG</text><text x="580" y="882" text-anchor="end" fill="#4a3016" font-family="Oswald, sans-serif" font-size="34" font-weight="700" letter-spacing="5">MARINE</text></svg>',
+            jjkDomainRings: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><circle cx="400" cy="400" r="315" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="28 14" opacity="0.75"/><circle cx="400" cy="400" r="250" fill="none" stroke="#818cf8" stroke-width="4" opacity="0.85"/><circle cx="400" cy="400" r="185" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="10 10" opacity="0.7"/><circle cx="400" cy="400" r="120" fill="#020617" stroke="#e0f2fe" stroke-width="5"/></svg>',
+            aotScoutCrest: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><path d="M145,110 L655,110 L655,515 C655,675 510,775 400,825 C290,775 145,675 145,515 Z" fill="#1c241b" stroke="#d4af37" stroke-width="10"/><path d="M400,210 C325,260 245,355 245,505 L335,445 L335,575 L400,510 L465,575 L465,445 L555,505 C555,355 475,260 400,210 Z" fill="#e2e8f0"/><path d="M400,260 C350,315 305,390 305,525 L370,475 L370,635 L400,585 L430,635 L430,475 L495,525 C495,390 450,315 400,260 Z" fill="#2563eb"/></svg>',
+            deathNoteEmblem: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><rect x="65" y="60" width="670" height="780" rx="14" fill="#070709" stroke="#7f1d1d" stroke-width="6"/><path d="M400,610 C345,595 315,645 335,705 C355,755 385,770 400,750 C415,770 445,755 465,705 C485,645 455,595 400,610 Z" fill="#b91c1c"/><path d="M510,590 C575,540 620,470 635,405 C575,455 520,515 475,595 Z" fill="#e4e4e7" opacity="0.75"/></svg>',
+            soloSystemPanel: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 560"><rect x="24" y="24" width="812" height="512" rx="10" fill="#071e3d" stroke="#06b6d4" stroke-width="4"/><rect x="64" y="280" width="732" height="22" rx="6" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5"/><rect x="66" y="282" width="620" height="18" rx="4" fill="#ef4444"/><rect x="64" y="346" width="732" height="22" rx="6" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5"/><rect x="66" y="348" width="520" height="18" rx="4" fill="#06b6d4"/></svg>',
+            narutoKonohaCrest: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><circle cx="400" cy="400" r="300" fill="none" stroke="#f97316" stroke-width="6" stroke-dasharray="26 12" opacity="0.8"/><circle cx="400" cy="400" r="235" fill="#180d05" fill-opacity="0.72" stroke="#f59e0b" stroke-width="4"/><path d="M400,260 C475,260 520,320 520,385 C520,465 450,520 375,520 C315,520 275,475 275,420 C275,375 315,340 365,340 C405,340 430,368 430,400 C430,425 412,440 390,440" fill="none" stroke="#fb923c" stroke-width="18" stroke-linecap="round"/><path d="M510,330 L610,275 L545,405" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            opmHeroBadge: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900"><polygon points="400,70 710,245 710,615 400,820 90,615 90,245" fill="#18181b" stroke="#facc15" stroke-width="16"/><polygon points="400,108 672,262 672,598 400,782 128,598 128,262" fill="#dc2626" stroke="#09090b" stroke-width="10"/><circle cx="400" cy="390" r="155" fill="#facc15" stroke="#09090b" stroke-width="10"/><text x="400" y="425" text-anchor="middle" fill="#09090b" font-family="Bebas Neue, sans-serif" font-size="140">S</text></svg>',
+            marvelCoverFrame: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 960"><rect x="18" y="18" width="704" height="924" fill="none" stroke="#dc2626" stroke-width="14"/><rect x="44" y="44" width="652" height="170" fill="#dc2626"/><rect x="52" y="52" width="132" height="154" fill="#09090b" stroke="#ffffff" stroke-width="4"/><text x="118" y="164" text-anchor="middle" fill="#ffffff" font-family="Bebas Neue, sans-serif" font-size="68">#01</text></svg>',
+            dcGothamDossier: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 920"><rect x="34" y="34" width="732" height="852" rx="8" fill="#0b1120" fill-opacity="0.55" stroke="#38bdf8" stroke-width="4"/><rect x="64" y="64" width="290" height="58" fill="#020617" stroke="#38bdf8" stroke-width="3"/><text x="209" y="103" text-anchor="middle" fill="#38bdf8" font-family="Orbitron, sans-serif" font-size="24" font-weight="700">CASE #1939</text><rect x="460" y="790" width="268" height="58" fill="#7f1d1d" stroke="#f87171" stroke-width="3"/></svg>'
+          };
+
+          const imgCache = {};
+          function svgToImg(svg) {
+            const img = new Image();
+            img.onload = () => scheduleRender();
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            return img;
+          }
+          Object.keys(BUILTIN_SVGS).forEach(k => {
+            imgCache['svg:' + k] = svgToImg(BUILTIN_SVGS[k]);
+          });
+
+          const uid = () => 'L_' + Math.random().toString(36).slice(2, 9);
+          const previewCanvas = document.getElementById('preview-canvas');
+          const perfBadge = document.getElementById('perf-badge');
+
+          let doc = {
+            width: 1920,
+            height: 1080,
+            bg: {
+              type: 'split',
+              color1: '#7f1d1d',
+              color2: '#090a10',
+              color3: '#d8be8e',
+              angle: 118,
+              vignette: 58,
+              grain: 24,
+              overlay: 'halftone',
+              fxType: 'lightning',
+              fxIntensity: 62,
+              fxColor: '#fef08a',
+              fxSpeed: 115,
+              fxSize: 100,
+              fxDirection: 'auto'
+            },
+            layers: []
+          };
+
+          let selectedId = null;
+          let pendingReplaceLayerId = null;
+          let pendingAddImageAfterLayerId = null;
+          let activeTplCategory = 'All';
+          let liveAnim = false;
+          let animPhase = 0;
+          let animLoopId = null;
+          let lastFrameTime = null;
+          let rafId = null;
+          let videoDuration = 5;
+          const PHASE_RATE = 0.0018;
+          let currentMobileTab = 'layers';
+          let isMobileFull = false;
+          let snapGuides = { x: false, y: false };
+          let fpsFrames = 0;
+          let fpsLastUpdate = performance.now();
+
+          const history = [];
+          let historyIndex = -1;
+
+          function pushHistory() {
+            const snap = JSON.stringify(doc);
+            if (historyIndex >= 0 && history[historyIndex] === snap) return;
+            history.splice(historyIndex + 1);
+            history.push(snap);
+            if (history.length > 40) history.shift();
+            else historyIndex++;
+            updateUndoRedoButtons();
+          }
+
+          function updateUndoRedoButtons() {
+            const uBtn = document.getElementById('btn-undo');
+            const rBtn = document.getElementById('btn-redo');
+            if (uBtn) uBtn.disabled = historyIndex <= 0;
+            if (rBtn) rBtn.disabled = historyIndex >= history.length - 1;
+          }
+
+          const grainCanvas = document.createElement('canvas');
+          grainCanvas.width = 128;
+          grainCanvas.height = 128;
+          const gCtx = grainCanvas.getContext('2d');
+          const gData = gCtx.createImageData(128, 128);
+          for (let i = 0; i < gData.data.length; i += 4) {
+            const v = (Math.random() * 255) | 0;
+            gData.data[i] = v;
+            gData.data[i + 1] = v;
+            gData.data[i + 2] = v;
+            gData.data[i + 3] = 28;
+          }
+          gCtx.putImageData(gData, 0, 0);
+          const grainPattern = previewCanvas ? previewCanvas.getContext('2d').createPattern(grainCanvas, 'repeat') : null;
+
+          const particles = Array.from({ length: 130 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            s: Math.random() * 0.85 + 0.35,
+            v: Math.random() * 0.75 + 0.35,
+            p: Math.random() * Math.PI * 2
+          }));
+
+          const TEMPLATE_CATEGORIES = ['All', 'Poster', 'Anime', 'Superhero', 'AMOLED', 'Cyber', 'Aesthetic', 'Minimal'];
+
+          const TEMPLATES = [
+            {
+              id: 'one-piece-gear5-drums', category: 'Poster', name: 'One Piece: Gear 5 Drums', tag: 'Editorial Collage • Tilted WANTED', accent: '#f43f5e',
+              build: () => ({
+                bg: { type: 'split', color1: '#7f1d1d', color2: '#090a10', color3: '#d8be8e', angle: 118, vignette: 58, grain: 24, overlay: 'halftone', fxType: 'lightning', fxIntensity: 62, fxColor: '#fef08a', fxSpeed: 115, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'mangastrip', name: 'Left Manga Strip', x: 240, y: 540, w: 380, h: 1220, color: '#0b0c12', accentColor: '#e11d48', strokeWidth: 4, scale: 1, rot: -10, opacity: 0.72, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'BG Series Logo', text: 'ONE PIECE', font: 'Bebas Neue', size: 280, color: '#f8fafc', align: 'center', letterSpacing: 14, lineHeight: 0.95, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 200, scale: 1, rot: 0, opacity: 0.16, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 0 },
+                  { id: uid(), type: 'text', name: 'Watermark Kanji', text: 'ギア5', font: 'Noto Sans JP', size: 250, color: '#fef08a', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: true, strokeWidth: 5, strokeColor: '#fef08a', x: 960, y: 690, scale: 1, rot: -4, opacity: 0.22, blend: 'screen', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#f59e0b', glowBlur: 20 },
+                  { id: uid(), type: 'image', name: 'Hero Character PNG', src: 'svg:heroPlaceholder', x: 960, y: 550, w: 690, h: 830, scale: 1.04, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 106, contrast: 112, saturate: 114, blur: 0, glowColor: '#fef08a', glowBlur: 28 },
+                  { id: uid(), type: 'brushtag', name: 'Title Brush Tag', text: 'DRUMS OF LIBERATION', font: 'Oswald', color: '#dc2626', textColor: '#ffffff', x: 300, y: 400, w: 410, h: 58, scale: 1, rot: -2, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 14 },
+                  { id: uid(), type: 'text', name: 'Hero Name', text: 'MONKEY D.\nLUFFY', font: 'Bebas Neue', size: 126, color: '#ffffff', align: 'left', letterSpacing: 4, lineHeight: 0.92, hollow: false, strokeWidth: 4, strokeColor: '#090a10', x: 105, y: 550, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#e11d48', glowBlur: 22 },
+                  { id: uid(), type: 'wanted', name: 'WANTED Poster Card', header: 'WANTED', status: 'DEAD OR ALIVE', charName: 'GEAR FIVE', bounty: '฿ 3,000,000,000-', footer: 'MARINE', paperColor: '#d8be8e', inkColor: '#2a1808', accentColor: '#b91c1c', x: 1580, y: 540, w: 390, h: 550, scale: 1.0, rot: 8, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 32 }
+                ]
+              })
+            },
+            {
+              id: 'jjk-unlimited-void', category: 'Poster', name: 'JJK: Unlimited Void Poster', tag: 'Editorial • Special Grade Card', accent: '#38bdf8',
+              build: () => ({
+                bg: { type: 'split', color1: '#1e1b4b', color2: '#04050c', color3: '#0ea5e9', angle: 122, vignette: 64, grain: 20, overlay: 'halftone', fxType: 'orbs', fxIntensity: 66, fxColor: '#38bdf8', fxSpeed: 88, fxSize: 100, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Void Rings PNG', src: 'svg:jjkDomainRings', x: 960, y: 540, w: 720, h: 720, scale: 1.05, rot: 0, opacity: 0.94, blend: 'screen', visible: true, locked: false, flipH: false, flipV: false, brightness: 112, contrast: 115, saturate: 120, blur: 0, glowColor: '#38bdf8', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Hero Name', text: 'SATORU\nGOJO', font: 'Orbitron', size: 96, color: '#f8fafc', align: 'left', letterSpacing: 4, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 105, y: 545, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#38bdf8', glowBlur: 22 },
+                  { id: uid(), type: 'wanted', name: 'Dossier Card', header: 'DOSSIER', status: 'SPECIAL GRADE', charName: 'SATORU GOJO', bounty: 'LIMITLESS VOID', footer: 'JUJUTSU HIGH', paperColor: '#cbd5e1', inkColor: '#0f172a', accentColor: '#0284c7', x: 1580, y: 540, w: 390, h: 550, scale: 1.0, rot: 7, opacity: 0.95, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 28 }
+                ]
+              })
+            },
+            {
+              id: 'solo-leveling-shadow', category: 'Poster', name: 'Solo Leveling: Shadow Poster', tag: 'Editorial • S-Rank System', accent: '#06b6d4',
+              build: () => ({
+                bg: { type: 'split', color1: '#0c1630', color2: '#05050a', color3: '#6d28d9', angle: 125, vignette: 60, grain: 18, overlay: 'grid', fxType: 'sparks', fxIntensity: 68, fxColor: '#06b6d4', fxSpeed: 105, fxSize: 100, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Monarch Hero PNG', src: 'svg:shadowMonarch', x: 960, y: 560, w: 660, h: 745, scale: 1.05, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 112, saturate: 115, blur: 0, glowColor: '#06b6d4', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Hero Name', text: 'SUNG\nJINWOO', font: 'Orbitron', size: 96, color: '#f8fafc', align: 'left', letterSpacing: 3, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 105, y: 550, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 20 },
+                  { id: uid(), type: 'wanted', name: 'System Card', header: 'SYSTEM', status: 'S-RANK PLAYER', charName: 'SUNG JINWOO', bounty: 'HP: 11,500', footer: 'HUNTERS ASSOC.', paperColor: '#0f172a', inkColor: '#38bdf8', accentColor: '#8b5cf6', x: 1580, y: 540, w: 390, h: 550, scale: 1.0, rot: 8, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 24 }
+                ]
+              })
+            },
+            {
+              id: 'naruto-six-paths', category: 'Poster', name: 'Naruto: Six Paths Poster', tag: 'Editorial • Bingo Book Card', accent: '#f97316',
+              build: () => ({
+                bg: { type: 'split', color1: '#431407', color2: '#080504', color3: '#f59e0b', angle: 120, vignette: 60, grain: 22, overlay: 'speedlines', fxType: 'embers', fxIntensity: 66, fxColor: '#fb923c', fxSpeed: 100, fxSize: 100, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Konoha Crest PNG', src: 'svg:narutoKonohaCrest', x: 960, y: 530, w: 660, h: 660, scale: 0.98, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 112, contrast: 112, saturate: 120, blur: 0, glowColor: '#f97316', glowBlur: 22 },
+                  { id: uid(), type: 'wanted', name: 'Bingo Book Card', header: 'BINGO BOOK', status: 'S-RANK SHINOBI', charName: 'NARUTO UZUMAKI', bounty: 'HIDDEN LEAF', footer: 'KONOHA', paperColor: '#e2c792', inkColor: '#3b1d07', accentColor: '#c2410c', x: 1580, y: 540, w: 390, h: 550, scale: 1.0, rot: 8, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 28 }
+                ]
+              })
+            },
+            {
+              id: 'aot-freedom', category: 'Poster', name: 'AOT: Freedom Poster', tag: 'Editorial • Scout Regiment', accent: '#d4af37',
+              build: () => ({
+                bg: { type: 'split', color1: '#1c241b', color2: '#070907', color3: '#856e2b', angle: 120, vignette: 64, grain: 26, overlay: 'crosshatch', fxType: 'smoke', fxIntensity: 58, fxColor: '#d6d3d1', fxSpeed: 75, fxSize: 120, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Scout Crest PNG', src: 'svg:aotScoutCrest', x: 960, y: 520, w: 620, h: 700, scale: 0.98, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 112, saturate: 108, blur: 0, glowColor: '#d4af37', glowBlur: 18 },
+                  { id: uid(), type: 'wanted', name: 'Regiment Card', header: 'SURVEY CORPS', status: '104TH CADET', charName: 'EREN YEAGER', bounty: 'TATAKAE', footer: 'PARADIS', paperColor: '#d6d3c4', inkColor: '#1c241b', accentColor: '#856e2b', x: 1580, y: 540, w: 390, h: 550, scale: 1.0, rot: 8, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 28 }
+                ]
+              })
+            },
+            {
+              id: 'shadow-monarch', category: 'Anime', name: 'Shadow Monarch', tag: 'Solo Leveling Cyan/Violet HUD', accent: '#06b6d4',
+              build: () => ({
+                bg: { type: 'linear', color1: '#070b18', color2: '#05050a', angle: 125, vignette: 60, grain: 20, overlay: 'grid', fxType: 'sparks', fxIntensity: 65, fxColor: '#06b6d4', fxSpeed: 100, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'shape', name: 'HUD Slash', shapeType: 'slash', x: 1400, y: 540, w: 860, h: 1260, color: '#0f172a', stroke: '#06b6d4', strokeWidth: 4, scale: 1, rot: 0, opacity: 0.9, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 18 },
+                  { id: uid(), type: 'image', name: 'Monarch Hero', src: 'svg:shadowMonarch', x: 1180, y: 560, w: 660, h: 745, scale: 1.05, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 110, saturate: 112, blur: 0, glowColor: '#06b6d4', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Main Title', text: 'SHADOW\nMONARCH', font: 'Orbitron', size: 112, color: '#f8fafc', align: 'left', letterSpacing: 4, lineHeight: 1.05, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 140, y: 525, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 20 }
+                ]
+              })
+            },
+            {
+              id: 'crimson-ronin', category: 'Anime', name: 'Crimson Ronin', tag: 'Anime Red/Gold Speedlines', accent: '#f43f5e',
+              build: () => ({
+                bg: { type: 'radial', color1: '#2a080f', color2: '#070508', angle: 135, vignette: 60, grain: 22, overlay: 'speedlines', fxType: 'embers', fxIntensity: 68, fxColor: '#f59e0b', fxSpeed: 100, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Ronin Vector', src: 'svg:crimsonRonin', x: 1160, y: 560, w: 660, h: 745, scale: 1.04, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 112, saturate: 115, blur: 0, glowColor: '#f59e0b', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Main Title', text: 'CRIMSON\nRONIN', font: 'Bebas Neue', size: 165, color: '#fff7ed', align: 'left', letterSpacing: 4, lineHeight: 0.95, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 140, y: 565, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#e11d48', glowBlur: 18 }
+                ]
+              })
+            },
+            {
+              id: 'spider-verse', category: 'Superhero', name: 'Spider-Verse', tag: 'Red/Cyan Comic Halftone', accent: '#f43f5e',
+              build: () => ({
+                bg: { type: 'linear', color1: '#1a060b', color2: '#070b18', angle: 135, vignette: 55, grain: 22, overlay: 'halftone', fxType: 'sparks', fxIntensity: 55, fxColor: '#06b6d4', fxSpeed: 100, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Spider Hero', src: 'svg:spiderVerse', x: 960, y: 555, w: 690, h: 775, scale: 1.05, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 106, contrast: 112, saturate: 115, blur: 0, glowColor: '#06b6d4', glowBlur: 26 },
+                  { id: uid(), type: 'text', name: 'Hero Title', text: 'SPIDER-VERSE', font: 'Bebas Neue', size: 170, color: '#ffffff', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 4, strokeColor: '#06b6d4', x: 960, y: 195, scale: 1, rot: -3, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#ef4444', glowBlur: 22 }
+                ]
+              })
+            },
+            {
+              id: 'gotham-noir', category: 'AMOLED', name: 'Gotham Noir', tag: 'DC Dark Slate & Rain', accent: '#38bdf8',
+              build: () => ({
+                bg: { type: 'radial', color1: '#0f172a', color2: '#04060a', angle: 180, vignette: 72, grain: 26, overlay: 'rain', fxType: 'dust', fxIntensity: 45, fxColor: '#38bdf8', fxSpeed: 100, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Dark Knight', src: 'svg:gothamNoir', x: 960, y: 580, w: 680, h: 765, scale: 1.05, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 102, contrast: 118, saturate: 95, blur: 0, glowColor: '#38bdf8', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Noir Title', text: 'GOTHAM NOIR', font: 'Bebas Neue', size: 155, color: '#e2e8f0', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 205, scale: 1, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#38bdf8', glowBlur: 22 }
+                ]
+              })
+            },
+            {
+              id: 'iron-tech', category: 'Superhero', name: 'Iron Tech', tag: 'Marvel Red/Gold Arc Grid', accent: '#f59e0b',
+              build: () => ({
+                bg: { type: 'linear', color1: '#260808', color2: '#080608', angle: 120, vignette: 58, grain: 16, overlay: 'grid', fxType: 'embers', fxIntensity: 55, fxColor: '#fbbf24', fxSpeed: 100, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Armor HUD', src: 'svg:ironTech', x: 960, y: 560, w: 680, h: 765, scale: 1.04, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 112, saturate: 115, blur: 0, glowColor: '#fbbf24', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Tech Title', text: 'MARK LXXXV', font: 'Orbitron', size: 110, color: '#fef08a', align: 'center', letterSpacing: 4, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 195, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#ef4444', glowBlur: 24 }
+                ]
+              })
+            },
+            {
+              id: 'cyber-horizon', category: 'Cyber', name: 'Cyber Horizon', tag: 'Retro Synthwave Neon Grid', accent: '#ec4899',
+              build: () => ({
+                bg: { type: 'linear', color1: '#1a0636', color2: '#05040f', angle: 180, vignette: 52, grain: 14, overlay: 'grid', fxType: 'dust', fxIntensity: 55, fxColor: '#22d3ee', fxSpeed: 100, fxSize: 100, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Synth Horizon', src: 'svg:cyberHorizon', x: 960, y: 560, w: 800, h: 860, scale: 1.12, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 115, saturate: 120, blur: 0, glowColor: '#22d3ee', glowBlur: 20 },
+                  { id: uid(), type: 'text', name: 'Retro Title', text: 'CYBER\nHORIZON', font: 'Orbitron', size: 112, color: '#22d3ee', align: 'center', letterSpacing: 6, lineHeight: 1.05, hollow: false, strokeWidth: 3, strokeColor: '#ec4899', x: 960, y: 235, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#ec4899', glowBlur: 24 }
+                ]
+              })
+            },
+            {
+              id: 'amoled-void-gold', category: 'AMOLED', name: 'AMOLED Void Gold', tag: 'Pure Black Luxury Halo', accent: '#f59e0b',
+              build: () => ({
+                bg: { type: 'solid', color1: '#000000', color2: '#000000', angle: 125, vignette: 35, grain: 10, overlay: 'borderframe', fxType: 'glitters', fxIntensity: 55, fxColor: '#fbbf24', fxSpeed: 80, fxSize: 95, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Void Gold Ring', src: 'svg:amoledVoidGold', x: 960, y: 540, w: 690, h: 775, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 110, contrast: 115, saturate: 115, blur: 0, glowColor: '#f59e0b', glowBlur: 22 },
+                  { id: uid(), type: 'text', name: 'Luxury Title', text: 'AURELIA', font: 'Orbitron', size: 112, color: '#fef08a', align: 'center', letterSpacing: 14, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 540, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#f59e0b', glowBlur: 24 }
+                ]
+              })
+            },
+            {
+              id: 'neon-tokyo-rain', category: 'Cyber', name: 'Neon Tokyo Rain', tag: 'Rainy Neon City Silhouette', accent: '#22d3ee',
+              build: () => ({
+                bg: { type: 'linear', color1: '#0f172a', color2: '#04050c', angle: 180, vignette: 62, grain: 22, overlay: 'rain', fxType: 'rainDrops', fxIntensity: 68, fxColor: '#38bdf8', fxSpeed: 130, fxSize: 100, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Cityscape', src: 'svg:neonTokyo', x: 960, y: 615, w: 940, h: 780, scale: 1.05, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 106, contrast: 112, saturate: 120, blur: 0, glowColor: '#22d3ee', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'City Title', text: 'TOKYO 2099', font: 'Orbitron', size: 112, color: '#f8fafc', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 2, strokeColor: '#ec4899', x: 960, y: 220, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#22d3ee', glowBlur: 24 }
+                ]
+              })
+            },
+            {
+              id: 'sakura-sunset', category: 'Aesthetic', name: 'Sakura Sunset', tag: 'Warm Peach/Purple Chill', accent: '#fb923c',
+              build: () => ({
+                bg: { type: 'linear', color1: '#3b1d5a', color2: '#130921', angle: 180, vignette: 46, grain: 20, overlay: 'dots', fxType: 'petals', fxIntensity: 60, fxColor: '#fda4af', fxSpeed: 75, fxSize: 95, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Sakura Peaks', src: 'svg:sakuraSunset', x: 960, y: 560, w: 920, h: 860, scale: 1.08, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 106, saturate: 115, blur: 0, glowColor: '#fb923c', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'Sakura Title', text: 'SAKURA DUSK', font: 'Oswald', size: 88, color: '#ffedd5', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 215, scale: 1, rot: 0, opacity: 0.94, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#fb923c', glowBlur: 16 }
+                ]
+              })
+            },
+            {
+              id: 'lunar-minimal', category: 'Minimal', name: 'Lunar Minimal', tag: 'Clean Crescent Moon Dark', accent: '#94a3b8',
+              build: () => ({
+                bg: { type: 'radial', color1: '#0f172a', color2: '#05060a', angle: 180, vignette: 55, grain: 14, overlay: 'starsbg', fxType: 'stars', fxIntensity: 55, fxColor: '#e2e8f0', fxSpeed: 60, fxSize: 90, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Crescent Moon', src: 'svg:lunarMinimal', x: 960, y: 510, w: 680, h: 760, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 110, saturate: 100, blur: 0, glowColor: '#e2e8f0', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'Minimal Title', text: 'LUNAR', font: 'Inter', size: 96, color: '#f8fafc', align: 'center', letterSpacing: 12, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 825, scale: 1, rot: 0, opacity: 0.92, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 0 }
+                ]
+              })
+            },
+            {
+              id: 'emerald-matrix', category: 'Cyber', name: 'Emerald Matrix', tag: 'Digital Rain & Neon Rings', accent: '#10b981',
+              build: () => ({
+                bg: { type: 'solid', color1: '#000a06', color2: '#000000', angle: 180, vignette: 55, grain: 14, overlay: 'matrixlines', fxType: 'matrix', fxIntensity: 75, fxColor: '#10b981', fxSpeed: 105, fxSize: 100, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Emerald Emblem', src: 'svg:emeraldMatrix', x: 960, y: 540, w: 690, h: 770, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 110, contrast: 115, saturate: 120, blur: 0, glowColor: '#10b981', glowBlur: 22 },
+                  { id: uid(), type: 'text', name: 'Code Title', text: 'SYSTEM', font: 'Orbitron', size: 108, color: '#d1fae5', align: 'center', letterSpacing: 10, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 540, scale: 1, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#10b981', glowBlur: 20 }
+                ]
+              })
+            },
+            {
+              id: 'blood-moon-eclipse', category: 'Aesthetic', name: 'Blood Moon Eclipse', tag: 'Crimson Silhouette & Ash', accent: '#dc2626',
+              build: () => ({
+                bg: { type: 'radial', color1: '#2b0709', color2: '#050203', angle: 180, vignette: 68, grain: 22, overlay: 'none', fxType: 'ash', fxIntensity: 68, fxColor: '#fca5a5', fxSpeed: 80, fxSize: 100, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Blood Moon', src: 'svg:bloodMoon', x: 960, y: 555, w: 860, h: 860, scale: 1.06, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 112, saturate: 115, blur: 0, glowColor: '#dc2626', glowBlur: 22 },
+                  { id: uid(), type: 'text', name: 'Moon Kanji', text: '紅月', font: 'Noto Sans JP', size: 132, color: '#fecaca', align: 'center', letterSpacing: 8, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 185, scale: 1, rot: 0, opacity: 0.94, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#dc2626', glowBlur: 22 }
+                ]
+              })
+            },
+            {
+              id: 'arctic-frost', category: 'Minimal', name: 'Arctic Frost', tag: 'Glacier Slate & Snow', accent: '#7dd3fc',
+              build: () => ({
+                bg: { type: 'linear', color1: '#0c2340', color2: '#060911', angle: 165, vignette: 48, grain: 14, overlay: 'aurora', fxType: 'snow', fxIntensity: 62, fxColor: '#e0f2fe', fxSpeed: 75, fxSize: 95, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Frost Waves', src: 'svg:arcticFrost', x: 960, y: 560, w: 960, h: 920, scale: 1.12, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 106, contrast: 110, saturate: 105, blur: 0, glowColor: '#7dd3fc', glowBlur: 14 },
+                  { id: uid(), type: 'text', name: 'Frost Title', text: 'ARCTIC', font: 'Inter', size: 96, color: '#f0f9ff', align: 'left', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 160, y: 310, scale: 1, rot: 0, opacity: 0.94, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#38bdf8', glowBlur: 14 }
+                ]
+              })
+            },
+            {
+              id: 'violet-synthwave', category: 'Cyber', name: 'Violet Synthwave', tag: 'Wireframe Sphere & Pulse', accent: '#e879f9',
+              build: () => ({
+                bg: { type: 'linear', color1: '#2e1065', color2: '#090418', angle: 180, vignette: 48, grain: 18, overlay: 'pulsegrid', fxType: 'orbs', fxIntensity: 55, fxColor: '#e879f9', fxSpeed: 90, fxSize: 100, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Wireframe Sphere', src: 'svg:violetSynth', x: 960, y: 500, w: 680, h: 760, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 112, contrast: 115, saturate: 120, blur: 0, glowColor: '#22d3ee', glowBlur: 20 },
+                  { id: uid(), type: 'text', name: 'Vapor Title', text: 'SYNTHWAVE', font: 'Bebas Neue', size: 162, color: '#fdf4ff', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 3, strokeColor: '#22d3ee', x: 960, y: 185, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#e879f9', glowBlur: 24 }
+                ]
+              })
+            },
+            {
+              id: 'golden-katana', category: 'Anime', name: 'Golden Katana', tag: 'Black/Gold Blade Slash', accent: '#f59e0b',
+              build: () => ({
+                bg: { type: 'linear', color1: '#1c1406', color2: '#050507', angle: 135, vignette: 60, grain: 18, overlay: 'speedlines', fxType: 'sparkles', fxIntensity: 58, fxColor: '#fbbf24', fxSpeed: 105, fxSize: 95, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Katana Blade', src: 'svg:goldenKatana', x: 1120, y: 540, w: 700, h: 780, scale: 1.04, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 115, saturate: 120, blur: 0, glowColor: '#fbbf24', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'Katana Title', text: 'GOLDEN\nKATANA', font: 'Orbitron', size: 104, color: '#fef08a', align: 'left', letterSpacing: 4, lineHeight: 1.05, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 145, y: 565, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#f59e0b', glowBlur: 20 }
+                ]
+              })
+            },
+            {
+              id: 'obsidian-geometry', category: 'Minimal', name: 'Obsidian Geometry', tag: 'Triangle & Gold Ring', accent: '#e2e8f0',
+              build: () => ({
+                bg: { type: 'radial', color1: '#18181b', color2: '#050507', angle: 135, vignette: 55, grain: 16, overlay: 'triangles', fxType: 'dust', fxIntensity: 42, fxColor: '#e2e8f0', fxSpeed: 65, fxSize: 90, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Geo Triangle', src: 'svg:obsidianGeo', x: 960, y: 525, w: 680, h: 760, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 110, contrast: 112, saturate: 100, blur: 0, glowColor: '#f59e0b', glowBlur: 14 },
+                  { id: uid(), type: 'text', name: 'Geo Title', text: 'OBSIDIAN', font: 'Orbitron', size: 96, color: '#f8fafc', align: 'center', letterSpacing: 8, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 830, scale: 1, rot: 0, opacity: 0.94, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 0 }
+                ]
+              })
+            },
+            {
+              id: 'one-piece-wanted', category: 'Anime', name: 'One Piece: WANTED', tag: 'Bounty Poster • Editable Name & ฿', accent: '#d97706',
+              build: () => ({
+                bg: { type: 'radial', color1: '#2d1c0c', color2: '#0a0704', angle: 135, vignette: 65, grain: 30, overlay: 'crosshatch', fxType: 'dust', fxIntensity: 40, fxColor: '#fde68a', fxSpeed: 55, fxSize: 95, fxDirection: 'auto' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Wanted Poster Frame', src: 'svg:onePieceWantedFrame', x: 960, y: 540, w: 690, h: 945, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 100, contrast: 108, saturate: 104, blur: 0, glowColor: '#000000', glowBlur: 24 },
+                  { id: uid(), type: 'text', name: 'WANTED Header', text: 'WANTED', font: 'Bebas Neue', size: 158, color: '#3b2611', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 185, scale: 1, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 0 }
+                ]
+              })
+            },
+            {
+              id: 'jjk-domain-expansion', category: 'Anime', name: 'JJK: Domain Expansion', tag: 'Unlimited Void • Cursed Rings', accent: '#38bdf8',
+              build: () => ({
+                bg: { type: 'radial', color1: '#0b102c', color2: '#020206', angle: 180, vignette: 68, grain: 16, overlay: 'pulsegrid', fxType: 'orbs', fxIntensity: 68, fxColor: '#38bdf8', fxSpeed: 85, fxSize: 105, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Cursed Energy Rings', src: 'svg:jjkDomainRings', x: 960, y: 540, w: 760, h: 760, scale: 1.05, rot: 0, opacity: 0.95, blend: 'screen', visible: true, locked: false, flipH: false, flipV: false, brightness: 112, contrast: 115, saturate: 120, blur: 0, glowColor: '#38bdf8', glowBlur: 22 },
+                  { id: uid(), type: 'text', name: 'Kanji Stamp', text: '領域展開', font: 'Noto Sans JP', size: 126, color: '#e0f2fe', align: 'center', letterSpacing: 8, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 495, scale: 1, rot: 0, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#38bdf8', glowBlur: 26 }
+                ]
+              })
+            },
+            {
+              id: 'aot-scout-regiment', category: 'Anime', name: 'AOT: Scout Regiment', tag: 'Wings of Freedom • Gold Crest', accent: '#d4af37',
+              build: () => ({
+                bg: { type: 'radial', color1: '#23281d', color2: '#090b08', angle: 160, vignette: 68, grain: 28, overlay: 'crosshatch', fxType: 'ash', fxIntensity: 58, fxColor: '#fde68a', fxSpeed: 70, fxSize: 95, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Scout Crest', src: 'svg:aotScoutCrest', x: 960, y: 495, w: 620, h: 700, scale: 0.95, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 112, saturate: 105, blur: 0, glowColor: '#000000', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'Main Motto', text: 'SHINZOU WO SASAGEYO', font: 'Bebas Neue', size: 104, color: '#f8fafc', align: 'center', letterSpacing: 4, lineHeight: 1.0, hollow: false, strokeWidth: 3, strokeColor: '#1c241b', x: 960, y: 845, scale: 1, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#d4af37', glowBlur: 14 }
+                ]
+              })
+            },
+            {
+              id: 'death-note-ledger', category: 'Anime', name: 'Death Note: Ledger', tag: 'AMOLED Crimson • Editable Rules', accent: '#dc2626',
+              build: () => ({
+                bg: { type: 'solid', color1: '#020203', color2: '#000000', angle: 180, vignette: 62, grain: 22, overlay: 'dots', fxType: 'ash', fxIntensity: 52, fxColor: '#fca5a5', fxSpeed: 65, fxSize: 95, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Shinigami Book', src: 'svg:deathNoteEmblem', x: 960, y: 540, w: 720, h: 820, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 115, saturate: 115, blur: 0, glowColor: '#7f1d1d', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'Book Title', text: 'DEATH NOTE', font: 'Bebas Neue', size: 152, color: '#f4f4f5', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 3, strokeColor: '#7f1d1d', x: 960, y: 270, scale: 1, rot: 0, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#dc2626', glowBlur: 18 }
+                ]
+              })
+            },
+            {
+              id: 'solo-leveling-system', category: 'Anime', name: 'Solo Leveling: System', tag: 'Quest Window • HP/MP Stat Bars', accent: '#06b6d4',
+              build: () => ({
+                bg: { type: 'radial', color1: '#071b33', color2: '#02050d', angle: 125, vignette: 60, grain: 16, overlay: 'blueprint', fxType: 'sparks', fxIntensity: 68, fxColor: '#22d3ee', fxSpeed: 95, fxSize: 95, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'System Panel', src: 'svg:soloSystemPanel', x: 960, y: 540, w: 980, h: 640, scale: 1.0, rot: 0, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 110, contrast: 112, saturate: 120, blur: 0, glowColor: '#06b6d4', glowBlur: 22 },
+                  { id: uid(), type: 'text', name: 'System Header', text: '[ SYSTEM ]', font: 'Orbitron', size: 54, color: '#22d3ee', align: 'center', letterSpacing: 4, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 315, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 20 }
+                ]
+              })
+            },
+            {
+              id: 'naruto-konoha-scroll', category: 'Anime', name: 'Naruto: Konoha Scroll', tag: 'Hidden Leaf • S-Rank Shinobi', accent: '#f97316',
+              build: () => ({
+                bg: { type: 'linear', color1: '#3a1406', color2: '#0b0604', angle: 160, vignette: 58, grain: 20, overlay: 'speedlines', fxType: 'embers', fxIntensity: 66, fxColor: '#fb923c', fxSpeed: 95, fxSize: 100, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Konoha Crest', src: 'svg:narutoKonohaCrest', x: 960, y: 495, w: 660, h: 660, scale: 0.96, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 112, contrast: 112, saturate: 120, blur: 0, glowColor: '#f97316', glowBlur: 20 },
+                  { id: uid(), type: 'text', name: 'Main Title', text: 'SHINOBI WAY', font: 'Bebas Neue', size: 128, color: '#ffedd5', align: 'center', letterSpacing: 5, lineHeight: 1.0, hollow: false, strokeWidth: 3, strokeColor: '#9a3412', x: 960, y: 840, scale: 1, rot: 0, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#f97316', glowBlur: 18 }
+                ]
+              })
+            },
+            {
+              id: 'opm-s-class-card', category: 'Anime', name: 'OPM: S-Class Card', tag: 'Hero Assoc. • Yellow/Red Halftone', accent: '#facc15',
+              build: () => ({
+                bg: { type: 'radial', color1: '#450a0a', color2: '#09090b', angle: 135, vignette: 52, grain: 20, overlay: 'halftone', fxType: 'sparks', fxIntensity: 58, fxColor: '#facc15', fxSpeed: 105, fxSize: 100, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'S-Class Badge', src: 'svg:opmHeroBadge', x: 960, y: 490, w: 580, h: 650, scale: 0.96, rot: 0, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 108, contrast: 115, saturate: 118, blur: 0, glowColor: '#000000', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'OPM Title', text: 'ONE PUNCH', font: 'Bebas Neue', size: 148, color: '#facc15', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 5, strokeColor: '#09090b', x: 960, y: 845, scale: 1, rot: -2, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#dc2626', glowBlur: 20 }
+                ]
+              })
+            },
+            {
+              id: 'marvel-comic-cover', category: 'Superhero', name: 'Marvel: Comic Cover', tag: 'Issue #01 • Earth-616 Frame', accent: '#ef4444',
+              build: () => ({
+                bg: { type: 'radial', color1: '#2a0709', color2: '#07070c', angle: 135, vignette: 56, grain: 22, overlay: 'halftone', fxType: 'sparks', fxIntensity: 56, fxColor: '#facc15', fxSpeed: 100, fxSize: 95, fxDirection: 'up' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Comic Cover Frame', src: 'svg:marvelCoverFrame', x: 960, y: 540, w: 710, h: 920, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 105, contrast: 112, saturate: 115, blur: 0, glowColor: '#000000', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'Cover Title', text: 'MULTIVERSE', font: 'Bebas Neue', size: 128, color: '#ffffff', align: 'center', letterSpacing: 5, lineHeight: 1.0, hollow: false, strokeWidth: 4, strokeColor: '#09090b', x: 1015, y: 200, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 12 }
+                ]
+              })
+            },
+            {
+              id: 'dc-gotham-dossier', category: 'Superhero', name: 'DC: Gotham Dossier', tag: 'Case File #1939 • Bat-Signal', accent: '#38bdf8',
+              build: () => ({
+                bg: { type: 'radial', color1: '#0f1c33', color2: '#02040a', angle: 180, vignette: 72, grain: 26, overlay: 'rain', fxType: 'rainDrops', fxIntensity: 62, fxColor: '#7dd3fc', fxSpeed: 125, fxSize: 95, fxDirection: 'down' },
+                layers: [
+                  { id: uid(), type: 'image', name: 'Case File Frame', src: 'svg:dcGothamDossier', x: 960, y: 540, w: 740, h: 860, scale: 1.0, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 106, contrast: 115, saturate: 110, blur: 0, glowColor: '#38bdf8', glowBlur: 18 },
+                  { id: uid(), type: 'text', name: 'Dossier Title', text: 'GOTHAM CITY', font: 'Bebas Neue', size: 128, color: '#e2e8f0', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: 960, y: 710, scale: 1, rot: 0, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#38bdf8', glowBlur: 20 }
+                ]
+              })
+            }
+          ];
+
+          function reflowLayers(oldW, oldH, newW, newH) {
+            if (!oldW || !oldH || (oldW === newW && oldH === newH)) return;
+            const sx = newW / oldW, sy = newH / oldH, sMin = Math.min(sx, sy), toPortrait = newH > newW && oldW >= oldH;
+            doc.layers.forEach(L => {
+              L.x = Math.round(L.x * sx);
+              L.y = Math.round(L.y * sy);
+              if (L.type === 'text') {
+                L.size = Math.max(16, Math.round((L.size || 64) * sMin));
+                L.x = Math.max(40, Math.min(newW - 40, L.x));
+              } else {
+                L.scale = +(Math.max(0.2, Math.min(4, (L.scale || 1) * sMin)).toFixed(2));
+                if (toPortrait) {
+                  const pad = Math.round(newW * 0.12);
+                  L.x = Math.max(pad, Math.min(newW - pad, L.x));
+                }
+              }
+              L.y = Math.max(40, Math.min(newH - 40, L.y));
+            });
+          }
+
+          function triggerReplaceImage(layerId) {
+            const L = doc.layers.find(x => x.id === layerId);
+            if (!L) return;
+            pendingReplaceLayerId = layerId;
+            const inp = document.getElementById('input-replace-image');
+            if (inp) {
+              inp.value = '';
+              inp.click();
+            }
+          }
+
+          function triggerAddImageOnLayer(layerId) {
+            pendingAddImageAfterLayerId = layerId || null;
+            const inp = document.getElementById('input-add-image-on-layer');
+            if (inp) {
+              inp.value = '';
+              inp.click();
+            }
+          }
+
+          document.getElementById('input-replace-image').onchange = (e) => {
+            const f = e.target.files[0];
+            const targetId = pendingReplaceLayerId;
+            pendingReplaceLayerId = null;
+            if (!f || !targetId) return;
+            const L = doc.layers.find(x => x.id === targetId);
+            if (!L) return;
+
+            const r = new FileReader();
+            r.onload = (ev) => {
+              const img = new Image();
+              img.onload = () => {
+                const key = 'rep_' + uid();
+                imgCache[key] = img;
+                const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+
+                if (L.type === 'wanted' || L.type === 'mangastrip') {
+                  L.customImgSrc = key;
+                  L.customImgName = f.name.replace(/\.[^.]+$/, '').slice(0, 20);
+                  showToast('Image placed inside ' + L.name);
+                } else {
+                  const prevArea = Math.max(120000, (L.w || 600) * (L.h || 700));
+                  L.type = 'image';
+                  L.src = key;
+                  L.h = Math.round(Math.sqrt(prevArea / aspect));
+                  L.w = Math.round(L.h * aspect);
+                  if (L.brightness === undefined) L.brightness = 104;
+                  if (L.contrast === undefined) L.contrast = 110;
+                  if (L.saturate === undefined) L.saturate = 112;
+                  if (L.blur === undefined) L.blur = 0;
+                  if (L.rimGlow === undefined) L.rimGlow = 0;
+                  if (!L.rimColor) L.rimColor = '#fef08a';
+                  L.name = f.name.replace(/\.[^.]+$/, '').slice(0, 20) || 'Custom PNG';
+                  showToast('Replaced with ' + L.name);
+                }
+                selectedId = L.id;
+                pushHistory();
+                renderLayersList();
+                renderInspector();
+                scheduleRender();
+              };
+              img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+            e.target.value = '';
+          };
+
+          document.getElementById('input-add-image-on-layer').onchange = (e) => {
+            const f = e.target.files[0];
+            const afterId = pendingAddImageAfterLayerId;
+            pendingAddImageAfterLayerId = null;
+            if (!f) return;
+
+            const r = new FileReader();
+            r.onload = (ev) => {
+              const img = new Image();
+              img.onload = () => {
+                const key = 'usr_' + uid();
+                imgCache[key] = img;
+                const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+                const ref = afterId ? doc.layers.find(x => x.id === afterId) : null;
+                const w = Math.min(720, doc.width * 0.65);
+                const newLayer = {
+                  id: uid(),
+                  type: 'image',
+                  name: f.name.replace(/\.[^.]+$/, '').slice(0, 18) || 'Image',
+                  src: key,
+                  x: ref ? ref.x : doc.width / 2,
+                  y: ref ? ref.y : doc.height / 2,
+                  w,
+                  h: w / aspect,
+                  scale: 1,
+                  rot: 0,
+                  opacity: 1,
+                  blend: 'source-over',
+                  visible: true,
+                  locked: false,
+                  flipH: false,
+                  flipV: false,
+                  brightness: 100,
+                  contrast: 100,
+                  saturate: 100,
+                  blur: 0,
+                  rimGlow: 0,
+                  rimColor: '#fef08a',
+                  glowColor: '#06b6d4',
+                  glowBlur: 0
+                };
+                if (ref) {
+                  const idx = doc.layers.findIndex(x => x.id === afterId);
+                  doc.layers.splice(idx + 1, 0, newLayer);
+                } else {
+                  doc.layers.push(newLayer);
+                }
+                selectedId = newLayer.id;
+                pushHistory();
+                renderLayersList();
+                renderInspector();
+                scheduleRender();
+                showToast('Image added!');
+              };
+              img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
+            e.target.value = '';
+          };
+
+          function loadTemplate(id) {
+            const t = TEMPLATES.find(x => x.id === id);
+            if (!t) return;
+            const built = t.build();
+            doc.bg = built.bg;
+            doc.layers = built.layers;
+            if (doc.width !== 1920 || doc.height !== 1080) {
+              reflowLayers(1920, 1080, doc.width, doc.height);
+            }
+            selectedId = null;
+            pushHistory();
+            renderLayersList();
+            renderInspector();
+            renderEffectsPanel();
+            drawPreviewNow();
+            showToast('Loaded ' + t.name);
+          }
+
+          function syncLayoutMode() {
+            const isDesktop = window.innerWidth >= 1024;
+            const leftPanel = document.getElementById('left-panel');
+            const rightPanel = document.getElementById('right-panel');
+            const pLayers = document.getElementById('pane-layers');
+            const pTemplates = document.getElementById('pane-templates');
+            const pEffects = document.getElementById('pane-effects');
+            const pProps = document.getElementById('pane-properties');
+            const pExport = document.getElementById('pane-export');
+
+            if (isDesktop) {
+              leftPanel.appendChild(pLayers);
+              leftPanel.appendChild(pTemplates);
+              leftPanel.appendChild(pEffects);
+              rightPanel.appendChild(pProps);
+              document.body.appendChild(pExport);
+              pExport.classList.add('hidden');
+              pProps.classList.remove('hidden');
+              setDesktopLeftTab('layers');
+              document.getElementById('canvas-stage').classList.remove('mobile-stage-full');
+            } else {
+              setMobileTab(currentMobileTab);
+            }
+            lastLayoutWidth = window.innerWidth;
+            lastLayoutIsDesktop = isDesktop;
+          }
+
+          function setDesktopLeftTab(tab) {
+            document.getElementById('pane-layers').classList.toggle('hidden', tab !== 'layers');
+            document.getElementById('pane-templates').classList.toggle('hidden', tab !== 'templates');
+            document.getElementById('pane-effects').classList.toggle('hidden', tab !== 'effects');
+            const onCls = 'py-2.5 text-cyanAccent border-b-2 border-cyanAccent bg-cyanAccent/5 cursor-pointer transition';
+            const offCls = 'py-2.5 text-zinc-400 hover:text-zinc-200 border-b-2 border-transparent cursor-pointer transition';
+            document.getElementById('dt-tab-layers').className = tab === 'layers' ? onCls : offCls;
+            document.getElementById('dt-tab-templates').className = tab === 'templates' ? onCls : offCls;
+            document.getElementById('dt-tab-effects').className = tab === 'effects' ? onCls : offCls;
+            if (tab === 'effects') renderEffectsPanel();
+          }
+
+          function setMobileTab(tab) {
+            currentMobileTab = tab;
+            if (isMobileFull) toggleMobileFullPreview();
+            const host = document.getElementById('mobile-panel-host');
+            const map = {
+              layers: document.getElementById('pane-layers'),
+              templates: document.getElementById('pane-templates'),
+              effects: document.getElementById('pane-effects'),
+              properties: document.getElementById('pane-properties'),
+              export: document.getElementById('pane-export')
+            };
+            Object.values(map).forEach(el => { if (el) el.classList.add('hidden'); });
+            const active = map[tab];
+            if (active && host) {
+              host.appendChild(active);
+              active.classList.remove('hidden');
+            }
+            if (tab === 'effects') renderEffectsPanel();
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+              const isAct = btn.dataset.mobTab === tab;
+              btn.className = isAct
+                ? 'mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-cyanAccent bg-cyanAccent/10 border-t-2 border-cyanAccent'
+                : 'mob-nav-btn flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-w-0 rounded-lg text-zinc-400 border-t-2 border-transparent';
+            });
+          }
+
+          function toggleMobileFullPreview() {
+            isMobileFull = !isMobileFull;
+            document.getElementById('canvas-stage').classList.toggle('mobile-stage-full', isMobileFull);
+            document.getElementById('mobile-panel-host').classList.toggle('hidden', isMobileFull);
+            document.getElementById('mob-full-label').textContent = isMobileFull ? 'Edit' : 'Full';
+            scheduleRender();
+          }
+
+          let lastLayoutWidth = window.innerWidth;
+          let lastLayoutIsDesktop = window.innerWidth >= 1024;
+          window.addEventListener('resize', () => {
+            const w = window.innerWidth;
+            const isDesktop = w >= 1024;
+            const active = document.activeElement;
+            const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
+            if (!isTyping && (w !== lastLayoutWidth || isDesktop !== lastLayoutIsDesktop)) {
+              lastLayoutWidth = w;
+              lastLayoutIsDesktop = isDesktop;
+              syncLayoutMode();
+            }
+            scheduleRender();
+          });
+
+          function getPreviewSize() {
+            return doc.height > doc.width ? { w: 540, h: 960 } : { w: 960, h: 540 };
+          }
+
+          function drawPreviewNow() {
+            const t0 = performance.now();
+            const { w, h } = getPreviewSize();
+            renderScene(previewCanvas, w, h, true, animPhase);
+            const dt = performance.now() - t0;
+
+            if (liveAnim) {
+              fpsFrames++;
+              const now = performance.now();
+              if (now - fpsLastUpdate >= 450) {
+                const fps = Math.round((fpsFrames * 1000) / (now - fpsLastUpdate));
+                if (perfBadge) perfBadge.textContent = fps + ' FPS';
+                fpsFrames = 0;
+                fpsLastUpdate = now;
+              }
+            } else if (perfBadge) {
+              perfBadge.textContent = dt.toFixed(1) + ' ms';
+            }
+
+            const badge = document.getElementById('status-right');
+            if (badge) badge.textContent = `${w}×${h} • ${doc.width}×${doc.height}`;
+          }
+
+          function scheduleRender() {
+            if (rafId) return;
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              drawPreviewNow();
+            });
+          }
+
+          const STATIC_OVERLAYS = [
+            'grid', 'halftone', 'hexgrid', 'circuit', 'crosshatch',
+            'dots', 'stripes', 'diamond', 'blueprint', 'triangles', 'mesh', 'borderframe'
+          ];
+
+          let bgCacheCanvas = null, bgCacheCtx = null, bgCacheKey = '';
+          function drawBgFill(c) {
+            const bg = doc.bg;
+            if (bg.type === 'solid') {
+              c.fillStyle = bg.color1;
+              c.fillRect(0, 0, doc.width, doc.height);
+            } else if (bg.type === 'radial') {
+              const g = c.createRadialGradient(doc.width / 2, doc.height * 0.45, 20, doc.width / 2, doc.height / 2, Math.max(doc.width, doc.height) * 0.72);
+              g.addColorStop(0, bg.color1); g.addColorStop(1, bg.color2);
+              c.fillStyle = g; c.fillRect(0, 0, doc.width, doc.height);
+            } else if (bg.type === 'split') {
+              const g = c.createLinearGradient(0, 0, doc.width, doc.height);
+              g.addColorStop(0, bg.color1 || '#7f1d1d');
+              g.addColorStop(0.54, bg.color2 || '#090a10');
+              g.addColorStop(1, bg.color3 || '#d8be8e');
+              c.fillStyle = g; c.fillRect(0, 0, doc.width, doc.height);
+              c.save();
+              c.beginPath();
+              c.moveTo(doc.width * 0.64, 0);
+              c.lineTo(doc.width, 0);
+              c.lineTo(doc.width, doc.height);
+              c.lineTo(doc.width * 0.48, doc.height);
+              c.closePath();
+              c.fillStyle = bg.color3 || '#d8be8e';
+              c.globalAlpha = 0.16;
+              c.fill();
+              c.restore();
+            } else if (bg.type === 'image' && imgCache[bg.imageSrc] && imgCache[bg.imageSrc].complete && imgCache[bg.imageSrc].naturalWidth > 0) {
+              const img = imgCache[bg.imageSrc];
+              c.fillStyle = '#05060a'; c.fillRect(0, 0, doc.width, doc.height);
+              c.save();
+              const filters = [];
+              if ((bg.imgBrightness ?? 100) !== 100) filters.push(`brightness(${bg.imgBrightness}%)`);
+              if (bg.imgBlur > 0) filters.push(`blur(${bg.imgBlur}px)`);
+              if (filters.length) c.filter = filters.join(' ');
+              const iw = img.naturalWidth, ih = img.naturalHeight, cr = doc.width / doc.height, ir = iw / ih;
+              let dw, dh, dx, dy;
+              if (bg.fit === 'stretch') { dw = doc.width; dh = doc.height; dx = 0; dy = 0; }
+              else if (bg.fit === 'contain') { if (ir > cr) { dw = doc.width; dh = dw / ir; } else { dh = doc.height; dw = dh * ir; } dx = (doc.width - dw) / 2; dy = (doc.height - dh) / 2; }
+              else { if (ir > cr) { dh = doc.height; dw = dh * ir; } else { dw = doc.width; dh = dw / ir; } dx = (doc.width - dw) / 2; dy = (doc.height - dh) / 2; }
+              c.drawImage(img, dx, dy, dw, dh);
+              c.restore();
+              if (bg.dim > 0) { c.fillStyle = `rgba(0,0,0,${bg.dim / 100})`; c.fillRect(0, 0, doc.width, doc.height); }
+            } else {
+              const rad = ((bg.angle || 125) * Math.PI) / 180;
+              const len = Math.max(doc.width, doc.height);
+              const cx = doc.width / 2, cy = doc.height / 2;
+              const g = c.createLinearGradient(cx - Math.cos(rad) * len / 2, cy - Math.sin(rad) * len / 2, cx + Math.cos(rad) * len / 2, cy + Math.sin(rad) * len / 2);
+              g.addColorStop(0, bg.color1); g.addColorStop(1, bg.color2);
+              c.fillStyle = g; c.fillRect(0, 0, doc.width, doc.height);
+            }
+          }
+
+          function drawStaticOverlay(c, type) {
+            c.save();
+            if (type === 'grid') {
+              c.strokeStyle = 'rgba(6, 182, 212, 0.08)'; c.lineWidth = 2; c.beginPath();
+              for (let x = 0; x < doc.width; x += 90) { c.moveTo(x, 0); c.lineTo(x, doc.height); }
+              for (let y = 0; y < doc.height; y += 90) { c.moveTo(0, y); c.lineTo(doc.width, y); }
+              c.stroke();
+            } else if (type === 'halftone') {
+              c.fillStyle = 'rgba(255,255,255,0.07)';
+              for (let x = 21; x < doc.width; x += 42) for (let y = 21; y < doc.height; y += 42) { c.beginPath(); c.arc(x, y, 3.2, 0, Math.PI * 2); c.fill(); }
+            } else if (type === 'hexgrid') {
+              c.strokeStyle = 'rgba(6, 182, 212, 0.09)'; c.lineWidth = 1.5;
+              const r = 46, w = r * 1.5, h = Math.sqrt(3) * r; c.beginPath();
+              for (let col = -1; col * w < doc.width + w; col++) for (let row = -1; row * h < doc.height + h; row++) {
+                const cx = col * w, cy = row * h + (col % 2 !== 0 ? h / 2 : 0);
+                for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a); if (i === 0) c.moveTo(px, py); else c.lineTo(px, py); }
+                c.closePath();
+              }
+              c.stroke();
+            } else if (type === 'circuit') {
+              c.strokeStyle = 'rgba(6, 182, 212, 0.11)'; c.fillStyle = 'rgba(6, 182, 212, 0.22)'; c.lineWidth = 2;
+              const step = 72;
+              for (let x = 0; x < doc.width; x += step) for (let y = 0; y < doc.height; y += step) {
+                if ((Math.floor(x / step) + Math.floor(y / step)) % 3 === 0) {
+                  c.beginPath(); c.moveTo(x, y); c.lineTo(x + step * 0.6, y); c.lineTo(x + step * 0.6, y + step * 0.6); c.stroke();
+                  c.beginPath(); c.arc(x + step * 0.6, y + step * 0.6, 3, 0, Math.PI * 2); c.fill();
+                }
+              }
+            } else if (type === 'crosshatch') {
+              c.strokeStyle = 'rgba(255,255,255,0.045)'; c.lineWidth = 1.5; c.beginPath();
+              for (let d = -doc.height; d < doc.width; d += 26) { c.moveTo(d, 0); c.lineTo(d + doc.height, doc.height); c.moveTo(d + doc.height, 0); c.lineTo(d, doc.height); }
+              c.stroke();
+            } else if (type === 'dots') {
+              c.fillStyle = 'rgba(255,255,255,0.075)';
+              for (let x = 11; x < doc.width; x += 22) for (let y = 11; y < doc.height; y += 22) c.fillRect(x, y, 2, 2);
+            } else if (type === 'stripes') {
+              c.strokeStyle = 'rgba(255,255,255,0.045)'; c.lineWidth = 12; c.beginPath();
+              for (let d = -doc.height; d < doc.width + doc.height; d += 44) { c.moveTo(d, 0); c.lineTo(d - doc.height, doc.height); }
+              c.stroke();
+            } else if (type === 'diamond') {
+              c.strokeStyle = 'rgba(6, 182, 212, 0.08)'; c.lineWidth = 1.5; const s = 68; c.beginPath();
+              for (let x = 0; x <= doc.width + s; x += s) for (let y = 0; y <= doc.height + s; y += s) {
+                c.moveTo(x, y - s / 2); c.lineTo(x + s / 2, y); c.lineTo(x, y + s / 2); c.lineTo(x - s / 2, y); c.closePath();
+              }
+              c.stroke();
+            } else if (type === 'blueprint') {
+              c.strokeStyle = 'rgba(56, 189, 248, 0.05)'; c.lineWidth = 1; c.beginPath();
+              for (let x = 0; x < doc.width; x += 40) { c.moveTo(x, 0); c.lineTo(x, doc.height); }
+              for (let y = 0; y < doc.height; y += 40) { c.moveTo(0, y); c.lineTo(doc.width, y); }
+              c.stroke();
+              c.strokeStyle = 'rgba(56, 189, 248, 0.14)'; c.lineWidth = 2; c.beginPath();
+              for (let x = 0; x < doc.width; x += 200) { c.moveTo(x, 0); c.lineTo(x, doc.height); }
+              for (let y = 0; y < doc.height; y += 200) { c.moveTo(0, y); c.lineTo(doc.width, y); }
+              c.stroke();
+            } else if (type === 'triangles') {
+              c.strokeStyle = 'rgba(255,255,255,0.055)'; c.lineWidth = 1.5; const s = 92; c.beginPath();
+              for (let y = 0; y < doc.height + s; y += s) for (let x = 0; x < doc.width + s; x += s) {
+                c.moveTo(x, y + s); c.lineTo(x + s / 2, y); c.lineTo(x + s, y + s); c.closePath();
+              }
+              c.stroke();
+            } else if (type === 'mesh') {
+              c.strokeStyle = 'rgba(236, 72, 153, 0.07)'; c.lineWidth = 1.5; c.beginPath();
+              for (let d = -doc.height; d < doc.width + doc.height; d += 64) {
+                c.moveTo(d, 0); c.lineTo(d + doc.height * 0.6, doc.height);
+                c.moveTo(d, 0); c.lineTo(d - doc.height * 0.6, doc.height);
+              }
+              c.stroke();
+            } else if (type === 'borderframe') {
+              const pad = Math.min(doc.width, doc.height) * 0.045, len = Math.min(doc.width, doc.height) * 0.085;
+              c.strokeStyle = 'rgba(245, 158, 11, 0.55)'; c.lineWidth = 4; c.beginPath();
+              c.moveTo(pad, pad + len); c.lineTo(pad, pad); c.lineTo(pad + len, pad);
+              c.moveTo(doc.width - pad - len, pad); c.lineTo(doc.width - pad, pad); c.lineTo(doc.width - pad, pad + len);
+              c.moveTo(pad, doc.height - pad - len); c.lineTo(pad, doc.height - pad); c.lineTo(pad + len, doc.height - pad);
+              c.moveTo(doc.width - pad - len, doc.height - pad); c.lineTo(doc.width - pad, doc.height - pad); c.lineTo(doc.width - pad, doc.height - pad - len);
+              c.stroke();
+            }
+            c.restore();
+          }
+
+          function getBgCache() {
+            const bg = doc.bg;
+            const key = [doc.width, doc.height, bg.type, bg.color1, bg.color2, bg.color3, bg.angle, bg.overlay, bg.imageSrc, bg.fit, bg.imgBrightness, bg.imgBlur, bg.dim].join('|');
+            if (bgCacheCanvas && bgCacheKey === key) return bgCacheCanvas;
+            if (!bgCacheCanvas) { bgCacheCanvas = document.createElement('canvas'); bgCacheCtx = bgCacheCanvas.getContext('2d'); }
+            bgCacheCanvas.width = doc.width; bgCacheCanvas.height = doc.height;
+            drawBgFill(bgCacheCtx);
+            if (STATIC_OVERLAYS.includes(bg.overlay)) drawStaticOverlay(bgCacheCtx, bg.overlay);
+            bgCacheKey = key;
+            return bgCacheCanvas;
+          }
+
+          let vigCacheCanvas = null, vigCacheCtx = null, vigCacheKey = '';
+          function getVignetteCache() {
+            const key = `${doc.width}|${doc.height}|${doc.bg.vignette}`;
+            if (vigCacheCanvas && vigCacheKey === key) return vigCacheCanvas;
+            if (!vigCacheCanvas) { vigCacheCanvas = document.createElement('canvas'); vigCacheCtx = vigCacheCanvas.getContext('2d'); }
+            vigCacheCanvas.width = doc.width; vigCacheCanvas.height = doc.height;
+            vigCacheCtx.clearRect(0, 0, doc.width, doc.height);
+            const vig = vigCacheCtx.createRadialGradient(doc.width / 2, doc.height / 2, Math.min(doc.width, doc.height) * 0.25, doc.width / 2, doc.height / 2, Math.max(doc.width, doc.height) * 0.72);
+            vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, `rgba(0,0,0,${doc.bg.vignette / 100})`);
+            vigCacheCtx.fillStyle = vig; vigCacheCtx.fillRect(0, 0, doc.width, doc.height);
+            vigCacheKey = key;
+            return vigCacheCanvas;
+          }
+
+          let bokehSprite = { canvas: null, color: '' };
+          function getBokehSprite(color) {
+            if (bokehSprite.canvas && bokehSprite.color === color) return bokehSprite.canvas;
+            const size = 128, cv = document.createElement('canvas');
+            cv.width = size; cv.height = size;
+            const cx = cv.getContext('2d');
+            const g = cx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+            g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+            cx.fillStyle = g; cx.beginPath(); cx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); cx.fill();
+            bokehSprite = { canvas: cv, color };
+            return cv;
+          }
+
+          function drawWantedCardLayer(c, L) {
+            const w = L.w || 390, h = L.h || 550;
+            c.fillStyle = L.paperColor || '#d8be8e';
+            c.strokeStyle = L.inkColor || '#2a1808';
+            c.lineWidth = 8;
+            c.fillRect(-w / 2, -h / 2, w, h);
+            c.strokeRect(-w / 2, -h / 2, w, h);
+            c.strokeStyle = L.accentColor || '#b91c1c';
+            c.lineWidth = 3;
+            c.strokeRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28);
+            c.fillStyle = L.inkColor || '#2a1808';
+            c.textAlign = 'center';
+            c.font = `700 ${Math.round(w * 0.22)}px "Bebas Neue", sans-serif`;
+            c.fillText(L.header || 'WANTED', 0, -h * 0.29);
+            const fx = -w * 0.39, fy = -h * 0.19, fw = w * 0.78, fh = h * 0.44;
+            c.fillStyle = '#17110b';
+            c.fillRect(fx, fy, fw, fh);
+            const customImg = L.customImgSrc && imgCache[L.customImgSrc];
+            if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+              c.save();
+              c.beginPath(); c.rect(fx, fy, fw, fh); c.clip();
+              const ir = customImg.naturalWidth / Math.max(1, customImg.naturalHeight), fr = fw / fh;
+              let dw, dh;
+              if (ir > fr) { dh = fh; dw = dh * ir; } else { dw = fw; dh = dw / ir; }
+              c.drawImage(customImg, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
+              c.restore();
+            } else {
+              c.fillStyle = '#a78655';
+              c.font = `700 ${Math.round(w * 0.048)}px "Inter", sans-serif`;
+              c.fillText(L.status || 'DEAD OR ALIVE', 0, h * 0.31);
+            }
+            c.fillStyle = L.inkColor || '#2a1808';
+            c.font = `700 ${Math.round(w * 0.105)}px "Bebas Neue", sans-serif`;
+            c.fillText(L.charName || 'HERO', 0, h * 0.385);
+            c.fillStyle = L.accentColor || '#b91c1c';
+            c.font = `700 ${Math.round(w * 0.072)}px "Oswald", sans-serif`;
+            c.fillText(L.bounty || '฿ 3,000,000,000-', 0, h * 0.452);
+          }
+
+          function drawMangaStripLayer(c, L) {
+            const w = L.w || 380, h = L.h || 1220;
+            c.fillStyle = L.color || '#0b0c12';
+            c.fillRect(-w / 2, -h / 2, w, h);
+            const customImg = L.customImgSrc && imgCache[L.customImgSrc];
+            if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+              c.save();
+              c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.clip();
+              c.globalAlpha = 0.65;
+              c.drawImage(customImg, -w / 2, -h / 2, w, h);
+              c.restore();
+            }
+            c.strokeStyle = L.accentColor || '#e11d48';
+            c.lineWidth = L.strokeWidth || 4;
+            c.strokeRect(-w / 2, -h / 2, w, h);
+            const panels = 4, gap = 16, ph = (h - gap * (panels + 1)) / panels;
+            c.strokeStyle = 'rgba(255,255,255,0.22)';
+            c.lineWidth = 2;
+            for (let i = 0; i < panels; i++) {
+              const py = -h / 2 + gap + i * (ph + gap);
+              c.strokeRect(-w / 2 + 16, py, w - 32, ph);
+            }
+          }
+
+          function drawBrushTagLayer(c, L) {
+            const w = L.w || 410, h = L.h || 58;
+            c.fillStyle = L.color || '#dc2626';
+            c.beginPath();
+            c.moveTo(-w / 2, -h * 0.35);
+            c.lineTo(w * 0.35, -h / 2);
+            c.lineTo(w / 2, -h * 0.1);
+            c.lineTo(w * 0.42, h / 2);
+            c.lineTo(-w * 0.44, h * 0.42);
+            c.closePath();
+            c.fill();
+            c.fillStyle = L.textColor || '#ffffff';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.font = `700 ${Math.round(h * 0.46)}px "${L.font || 'Oswald'}", sans-serif`;
+            c.fillText(L.text || 'DRUMS OF LIBERATION', 0, 2);
+          }
+
+          function renderScene(canvas, targetW, targetH, showSelection, phase) {
+            if (canvas.width !== targetW) canvas.width = targetW;
+            if (canvas.height !== targetH) canvas.height = targetH;
+            const c = canvas.getContext('2d');
+            const sx = targetW / doc.width;
+            c.save();
+            c.scale(sx, targetH / doc.height);
+
+            const bg = doc.bg;
+            c.drawImage(getBgCache(), 0, 0);
+
+            if (bg.overlay === 'speedlines') {
+              c.save(); c.translate(doc.width / 2, doc.height / 2); c.strokeStyle = 'rgba(255,255,255,0.06)'; c.lineWidth = 2; c.beginPath();
+              for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2 + phase * 0.06; c.moveTo(Math.cos(a) * 260, Math.sin(a) * 260); c.lineTo(Math.cos(a) * 1450, Math.sin(a) * 1450); }
+              c.stroke(); c.restore();
+            } else if (bg.overlay === 'rain') {
+              c.save(); c.strokeStyle = 'rgba(148, 163, 184, 0.22)'; c.lineWidth = 2; c.beginPath();
+              for (let i = 0; i < 75; i++) { const p = particles[i], rx = ((p.x - phase * 0.08 * p.v) % 1 + 1) % 1 * doc.width, ry = ((p.y + phase * 0.65 * p.v) % 1 + 1) % 1 * doc.height; c.moveTo(rx, ry); c.lineTo(rx - 14, ry + 64); }
+              c.stroke(); c.restore();
+            } else if (bg.overlay === 'scanlines') {
+              c.save(); c.fillStyle = 'rgba(255,255,255,0.055)'; const step = 4, off = (phase * 20) % step;
+              for (let y = -step + off; y < doc.height; y += step) c.fillRect(0, y, doc.width, 1.5);
+              c.restore();
+            } else if (bg.overlay === 'rays') {
+              c.save(); c.translate(doc.width / 2, -doc.height * 0.1); c.globalCompositeOperation = 'screen';
+              for (let i = 0; i < 14; i++) {
+                const a = -0.6 + (i / 13) * 1.2 + Math.sin(phase * 0.2 + i) * 0.02;
+                const ex = Math.sin(a) * doc.height * 1.5, ey = Math.cos(a) * doc.height * 1.5;
+                const g = c.createLinearGradient(0, 0, ex, ey); g.addColorStop(0, 'rgba(255,255,255,0.1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+                c.strokeStyle = g; c.lineWidth = 60; c.beginPath(); c.moveTo(0, 0); c.lineTo(ex, ey); c.stroke();
+              }
+              c.restore();
+            } else if (bg.overlay === 'aurora') {
+              c.save(); c.globalCompositeOperation = 'screen'; c.strokeStyle = bg.fxColor || '#34d399'; c.globalAlpha = 0.16; c.lineWidth = 90;
+              for (let k = 0; k < 2; k++) {
+                c.beginPath(); const baseY = doc.height * (0.28 + k * 0.2);
+                for (let x = 0; x <= doc.width; x += 60) { const y = baseY + Math.sin(x * 0.004 + phase * (0.8 + k * 0.3) + k) * 90; if (x === 0) c.moveTo(x, y); else c.lineTo(x, y); }
+                c.stroke();
+              }
+              c.restore();
+            } else if (bg.overlay === 'matrixlines') {
+              c.save(); c.strokeStyle = bg.fxColor || '#10b981'; c.globalAlpha = 0.16; c.lineWidth = 2; c.beginPath();
+              for (let i = 0; i < 40; i++) { const p = particles[i], lx = p.x * doc.width, ly = ((p.y + phase * 0.35 * p.v) % 1 + 1) % 1 * doc.height; c.moveTo(lx, ly); c.lineTo(lx, ly + 85); }
+              c.stroke(); c.restore();
+            } else if (bg.overlay === 'pulsegrid') {
+              c.save(); c.translate(doc.width / 2, doc.height / 2); const maxR = Math.max(doc.width, doc.height) * 0.65;
+              for (let i = 0; i < 4; i++) { const t = ((phase * 0.18 + i * 0.25) % 1 + 1) % 1; c.globalAlpha = (1 - t) * 0.32; c.strokeStyle = bg.fxColor || '#e879f9'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, t * maxR, 0, Math.PI * 2); c.stroke(); }
+              c.restore();
+            } else if (bg.overlay === 'starsbg') {
+              c.save(); c.fillStyle = '#e2e8f0';
+              for (let i = 0; i < 65; i++) { const p = particles[i]; c.globalAlpha = 0.25 + 0.65 * Math.abs(Math.sin(phase * 1.8 + p.p * 6)); c.beginPath(); c.arc(p.x * doc.width, p.y * doc.height, p.s * 2.2, 0, Math.PI * 2); c.fill(); }
+              c.restore();
+            }
+
+            doc.layers.forEach(layer => {
+              if (!layer.visible) return;
+              c.save();
+              c.globalAlpha = layer.opacity;
+              c.globalCompositeOperation = layer.blend || 'source-over';
+              c.translate(layer.x, layer.y);
+              c.rotate(((layer.rot || 0) * Math.PI) / 180);
+              c.scale(layer.scale * (layer.flipH ? -1 : 1), layer.scale * (layer.flipV ? -1 : 1));
+              if (layer.glowBlur > 0) {
+                c.shadowColor = layer.glowColor || '#06b6d4';
+                c.shadowBlur = layer.glowBlur;
+              }
+
+              if (layer.type === 'image') {
+                const img = imgCache[layer.src];
+                if (img && img.complete && img.naturalWidth > 0) {
+                  const filters = [];
+                  if (layer.brightness !== undefined && layer.brightness !== 100) filters.push(`brightness(${layer.brightness}%)`);
+                  if (layer.contrast !== undefined && layer.contrast !== 100) filters.push(`contrast(${layer.contrast}%)`);
+                  if (layer.saturate !== undefined && layer.saturate !== 100) filters.push(`saturate(${layer.saturate}%)`);
+                  if (layer.blur > 0) filters.push(`blur(${layer.blur}px)`);
+                  if (filters.length) c.filter = filters.join(' ');
+                  c.drawImage(img, -layer.w / 2, -layer.h / 2, layer.w, layer.h);
+                  if (layer.rimGlow > 0) {
+                    c.filter = 'none';
+                    c.globalCompositeOperation = 'screen';
+                    c.globalAlpha = Math.min(0.75, layer.rimGlow / 120);
+                    const rim = getBokehSprite(layer.rimColor || '#fef08a');
+                    c.drawImage(rim, -layer.w * 0.55, -layer.h * 0.55, layer.w * 1.1, layer.h * 1.1);
+                  }
+                }
+              } else if (layer.type === 'glow') {
+                const r = (layer.radius || 320) * (phase ? 1 + Math.sin(phase * 2) * 0.08 : 1);
+                c.drawImage(getBokehSprite(layer.color || '#06b6d4'), -r, -r, r * 2, r * 2);
+              } else if (layer.type === 'shape') {
+                c.fillStyle = layer.color || '#0f172a'; c.strokeStyle = layer.stroke || 'transparent'; c.lineWidth = layer.strokeWidth || 0;
+                if (layer.shapeType === 'circle') { c.beginPath(); c.arc(0, 0, (layer.w || 300) / 2, 0, Math.PI * 2); c.fill(); if (layer.strokeWidth > 0) c.stroke(); }
+                else if (layer.shapeType === 'slash') {
+                  const sk = 160; c.beginPath(); c.moveTo(-layer.w / 2 + sk, -layer.h / 2); c.lineTo(layer.w / 2 + sk, -layer.h / 2); c.lineTo(layer.w / 2 - sk, layer.h / 2); c.lineTo(-layer.w / 2 - sk, layer.h / 2); c.closePath(); c.fill();
+                  if (layer.strokeWidth > 0) c.stroke();
+                } else { c.fillRect(-layer.w / 2, -layer.h / 2, layer.w, layer.h); if (layer.strokeWidth > 0) c.strokeRect(-layer.w / 2, -layer.h / 2, layer.w, layer.h); }
+              } else if (layer.type === 'wanted') {
+                drawWantedCardLayer(c, layer);
+              } else if (layer.type === 'mangastrip') {
+                drawMangaStripLayer(c, layer);
+              } else if (layer.type === 'brushtag') {
+                drawBrushTagLayer(c, layer);
+              } else if (layer.type === 'text') {
+                const sz = layer.size || 80;
+                c.font = `700 ${sz}px "${layer.font || 'Orbitron'}", sans-serif`;
+                c.textAlign = layer.align || 'left';
+                c.textBaseline = 'middle';
+                const lines = (layer.text || '').split('\n');
+                const lh = sz * (layer.lineHeight || 1.05);
+                const totalH = (lines.length - 1) * lh;
+                const sp = layer.letterSpacing || 0;
+                lines.forEach((ln, i) => {
+                  const ly = i * lh - totalH / 2;
+                  const drawLine = (mode) => {
+                    if (sp === 0) {
+                      if (mode === 'stroke') c.strokeText(ln, 0, ly); else c.fillText(ln, 0, ly);
+                      return;
+                    }
+                    const chars = [...ln];
+                    const totalW = chars.reduce((acc, ch) => acc + c.measureText(ch).width, 0) + sp * Math.max(0, chars.length - 1);
+                    let cx = layer.align === 'center' ? -totalW / 2 : layer.align === 'right' ? -totalW : 0;
+                    chars.forEach(ch => {
+                      const cw = c.measureText(ch).width;
+                      c.textAlign = 'left';
+                      if (mode === 'stroke') c.strokeText(ch, cx, ly); else c.fillText(ch, cx, ly);
+                      cx += cw + sp;
+                    });
+                    c.textAlign = layer.align || 'left';
+                  };
+                  if (layer.hollow) {
+                    c.strokeStyle = layer.strokeColor || layer.color || '#ffffff';
+                    c.lineWidth = layer.strokeWidth || 4;
+                    drawLine('stroke');
+                  } else {
+                    if (layer.strokeWidth > 0) {
+                      c.strokeStyle = layer.strokeColor || '#000000';
+                      c.lineWidth = layer.strokeWidth;
+                      c.lineJoin = 'round';
+                      drawLine('stroke');
+                    }
+                    c.fillStyle = layer.color || '#ffffff';
+                    drawLine('fill');
+                  }
+                });
+              }
+              c.restore();
+            });
+
+            if (bg.fxType !== 'none' && bg.fxIntensity > 0) {
+              c.save();
+              const count = Math.floor((bg.fxIntensity / 100) * particles.length);
+              const speed = (bg.fxSpeed ?? 100) / 100;
+              const sizeMul = (bg.fxSize ?? 100) / 100;
+              const col = bg.fxColor || '#06b6d4';
+
+              if (bg.fxType === 'smoke') {
+                const bk = getBokehSprite(col);
+                for (let i = 0; i < Math.min(28, count); i++) {
+                  const p = particles[i], px = ((p.x + phase * 0.04 * p.v * speed) % 1 + 1) % 1 * doc.width, py = doc.height * (0.72 + p.y * 0.28), r = (95 + p.s * 90) * sizeMul;
+                  c.globalAlpha = 0.08 + p.s * 0.08; c.drawImage(bk, px - r, py - r, r * 2, r * 2);
+                }
+              } else if (bg.fxType === 'lightning') {
+                c.strokeStyle = col; c.lineWidth = 2.5; c.shadowColor = col; c.shadowBlur = 18;
+                const activeBolts = 2 + Math.floor((bg.fxIntensity / 100) * 3);
+                for (let b = 0; b < activeBolts; b++) {
+                  const flash = Math.sin(phase * 9 + b * 2.1); if (flash < 0.45) continue;
+                  c.globalAlpha = (flash - 0.45) * 1.4;
+                  let lx = ((b + 0.35) / activeBolts) * doc.width, ly = 0; c.beginPath(); c.moveTo(lx, ly);
+                  for (let s = 0; s < 8; s++) { lx += Math.sin(phase * 14 + s * 3.1 + b) * 48; ly += doc.height / 8; c.lineTo(lx, ly); }
+                  c.stroke();
+                }
+              } else {
+                const spriteTypes = ['fireflies', 'orbs', 'wisps', 'sparkles'];
+                const useFF = spriteTypes.includes(bg.fxType);
+                const ffSprite = useFF ? getBokehSprite(col) : null;
+                const bkSprite = bg.fxType === 'bokeh' ? getBokehSprite(col) : null;
+                c.fillStyle = col;
+                if (bg.fxType === 'bubbles' || bg.fxType === 'rainDrops' || bg.fxType === 'meteors') { c.strokeStyle = col; c.lineWidth = bg.fxType === 'meteors' ? 2.5 : 1.5; }
+                const autoUp = ['sparks', 'embers', 'bubbles', 'hearts', 'orbs', 'wisps', 'glitters', 'sparkles', 'runes'].includes(bg.fxType);
+                const dir = bg.fxDirection === 'up' ? -1 : bg.fxDirection === 'down' ? 1 : (autoUp ? -1 : 1);
+                const vScale = bg.fxType === 'matrix' ? 0.25 : bg.fxType === 'rainDrops' ? 0.55 : bg.fxType === 'meteors' ? 0.48 : 0.09;
+                for (let i = 0; i < count; i++) {
+                  const p = particles[i];
+                  const px = ((p.x + Math.sin(phase * speed + p.p) * 0.025) % 1 + 1) % 1 * doc.width;
+                  const py = ((p.y + dir * phase * vScale * p.v * speed) % 1 + 1) % 1 * doc.height;
+                  const s = p.s * sizeMul;
+                  if (bg.fxType === 'stars' || bg.fxType === 'glitters') { c.globalAlpha = 0.2 + 0.75 * Math.abs(Math.sin(phase * 3 + p.p * 5)); c.beginPath(); c.arc(px, py, s * (bg.fxType === 'glitters' ? 2.8 : 2.2), 0, Math.PI * 2); c.fill(); }
+                  else if (useFF) { c.globalAlpha = 0.3 + 0.65 * Math.abs(Math.sin(phase * 2 + p.p * 7)); const r = bg.fxType === 'orbs' ? s * 16 : bg.fxType === 'wisps' ? s * 14 : s * 11; c.drawImage(ffSprite, px - r, py - r, r * 2, r * 2); }
+                  else if (bg.fxType === 'bokeh') { c.globalAlpha = (0.28 + p.s * 0.45) * 0.55; const r = s * 16 + 6; c.drawImage(bkSprite, px - r, py - r, r * 2, r * 2); }
+                  else if (bg.fxType === 'confetti') { c.globalAlpha = 0.28 + p.s * 0.45; c.save(); c.translate(px, py); c.rotate(phase * p.v * 3 + p.p * 6); c.fillRect(-s * 5, -s * 3, s * 10, s * 6); c.restore(); }
+                  else if (bg.fxType === 'bubbles') { c.globalAlpha = (0.28 + p.s * 0.45) * 0.7; c.beginPath(); c.arc(px, py, s * 6 + 3, 0, Math.PI * 2); c.stroke(); }
+                  else if (bg.fxType === 'petals') { c.globalAlpha = 0.28 + p.s * 0.45; c.save(); c.translate(px, py); c.rotate(Math.sin(phase + p.p * 4) * 0.6); c.beginPath(); c.ellipse(0, 0, s * 7, s * 4, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+                  else if (bg.fxType === 'hearts') { c.globalAlpha = 0.35 + p.s * 0.45; const hs = s * 5.5; c.beginPath(); c.moveTo(px, py + hs * 0.5); c.bezierCurveTo(px - hs, py - hs * 0.4, px - hs * 0.5, py - hs * 1.2, px, py - hs * 0.4); c.bezierCurveTo(px + hs * 0.5, py - hs * 1.2, px + hs, py - hs * 0.4, px, py + hs * 0.5); c.fill(); }
+                  else if (bg.fxType === 'rainDrops') { c.globalAlpha = 0.22 + p.s * 0.38; c.beginPath(); c.moveTo(px, py); c.lineTo(px - 6, py + s * 42); c.stroke(); }
+                  else if (bg.fxType === 'meteors') { if (i % 5 !== 0) continue; c.globalAlpha = 0.55; const sxm = ((p.x + phase * 0.45 * p.v * speed) % 1 + 1) % 1 * doc.width; c.beginPath(); c.moveTo(sxm, py); c.lineTo(sxm - s * 85, py - s * 32); c.stroke(); }
+                  else if (bg.fxType === 'ash') { c.globalAlpha = (0.28 + p.s * 0.45) * 0.5; c.beginPath(); c.arc(px, py, s * 2.4, 0, Math.PI * 2); c.fill(); }
+                  else if (bg.fxType === 'matrix') { c.globalAlpha = 0.28 + p.s * 0.45; c.font = `${10 + s * 6}px monospace`; c.fillText(String.fromCharCode(0x30A0 + (Math.floor(p.p * 97) % 96)), px, py); }
+                  else if (bg.fxType === 'runes') { c.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(phase * 1.5 + p.p * 5)); c.font = `bold ${14 + s * 10}px sans-serif`; c.fillText('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ'[i % 12], px, py); }
+                  else { c.globalAlpha = 0.28 + p.s * 0.45; c.beginPath(); c.arc(px, py, s * (bg.fxType === 'dust' ? 3 : 4.2), 0, Math.PI * 2); c.fill(); }
+                }
+              }
+              c.restore();
+            }
+
+            if (bg.vignette > 0) c.drawImage(getVignetteCache(), 0, 0);
+            if (bg.grain > 0 && grainPattern) { c.save(); c.globalAlpha = bg.grain / 100; c.fillStyle = grainPattern; c.fillRect(0, 0, doc.width, doc.height); c.restore(); }
+
+            if (showSelection && (snapGuides.x || snapGuides.y)) {
+              c.save(); c.strokeStyle = 'rgba(245, 158, 11, 0.75)'; c.lineWidth = 2 / sx; c.setLineDash([8 / sx, 6 / sx]); c.beginPath();
+              if (snapGuides.x) { c.moveTo(doc.width / 2, 0); c.lineTo(doc.width / 2, doc.height); }
+              if (snapGuides.y) { c.moveTo(0, doc.height / 2); c.lineTo(doc.width, doc.height / 2); }
+              c.stroke(); c.restore();
+            }
+
+            if (showSelection && selectedId) {
+              const L = doc.layers.find(x => x.id === selectedId);
+              if (L && L.visible) {
+                const b = getLayerBounds(L);
+                c.save(); c.translate(L.x, L.y); c.rotate(((L.rot || 0) * Math.PI) / 180);
+                c.strokeStyle = '#06b6d4'; c.lineWidth = 3 / sx; c.strokeRect(b.x, b.y, b.w, b.h); c.restore();
+              }
+            }
+
+            c.restore();
+          }
+
+          function getLayerBounds(L) {
+            if (L.type === 'glow') return { x: -L.radius * L.scale, y: -L.radius * L.scale, w: L.radius * 2 * L.scale, h: L.radius * 2 * L.scale };
+            if (L.type === 'text') {
+              const lines = (L.text || '').split('\n');
+              const w = Math.max(200, lines[0].length * L.size * 0.62) * L.scale;
+              const h = lines.length * L.size * (L.lineHeight || 1.15) * L.scale;
+              return { x: L.align === 'center' ? -w / 2 : L.align === 'right' ? -w : 0, y: -h / 2, w, h };
+            }
+            const w = (L.w || 300) * L.scale, h = (L.h || 300) * L.scale;
+            return { x: -w / 2, y: -h / 2, w, h };
+          }
+
+          function getCanvasDocPos(e) {
+            const rect = previewCanvas.getBoundingClientRect();
+            return { x: ((e.clientX - rect.left) / rect.width) * doc.width, y: ((e.clientY - rect.top) / rect.height) * doc.height };
+          }
+
+          let dragState = null;
+          previewCanvas.addEventListener('pointerdown', (e) => {
+            const pt = getCanvasDocPos(e);
+            let hit = null;
+            for (let i = doc.layers.length - 1; i >= 0; i--) {
+              const L = doc.layers[i];
+              if (!L.visible || L.locked) continue;
+              const b = getLayerBounds(L);
+              const dx = pt.x - L.x, dy = pt.y - L.y, ang = (-(L.rot || 0) * Math.PI) / 180;
+              const lx = dx * Math.cos(ang) - dy * Math.sin(ang), ly = dx * Math.sin(ang) + dy * Math.cos(ang);
+              if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) {
+                hit = L; dragState = { id: L.id, startPt: pt, origX: L.x, origY: L.y }; break;
+              }
+            }
+            selectedId = hit ? hit.id : null;
+            snapGuides = { x: false, y: false };
+            renderLayersList(); renderInspector(); scheduleRender();
+            if (hit) { try { previewCanvas.setPointerCapture(e.pointerId); } catch (ignore) {} }
+          });
+
+          previewCanvas.addEventListener('pointermove', (e) => {
+            if (!dragState) return;
+            const pt = getCanvasDocPos(e);
+            const L = doc.layers.find(x => x.id === dragState.id);
+            if (!L) return;
+            let nx = Math.round(dragState.origX + (pt.x - dragState.startPt.x));
+            let ny = Math.round(dragState.origY + (pt.y - dragState.startPt.y));
+            const cx = Math.round(doc.width / 2), cy = Math.round(doc.height / 2);
+            snapGuides.x = Math.abs(nx - cx) <= 18; snapGuides.y = Math.abs(ny - cy) <= 18;
+            if (snapGuides.x) nx = cx; if (snapGuides.y) ny = cy;
+            L.x = nx; L.y = ny; scheduleRender();
+          });
+
+          previewCanvas.addEventListener('pointerup', () => {
+            if (dragState) { dragState = null; snapGuides = { x: false, y: false }; pushHistory(); renderInspector(); scheduleRender(); }
+          });
+
+          previewCanvas.addEventListener('wheel', (e) => {
+            if (!selectedId) return;
+            const L = doc.layers.find(x => x.id === selectedId);
+            if (!L || L.locked) return;
+            e.preventDefault();
+            L.scale = Math.max(0.15, Math.min(4, +(L.scale - e.deltaY * 0.001).toFixed(2)));
+            renderInspector(); scheduleRender();
+          }, { passive: false });
+
+
+
+
+          window.addEventListener('keydown', (e) => {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            const key = e.key.toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && key === 'z') { e.preventDefault(); document.getElementById('btn-undo').click(); }
+            else if ((e.ctrlKey || e.metaKey) && key === 'y') { e.preventDefault(); document.getElementById('btn-redo').click(); }
+            else if ((e.ctrlKey || e.metaKey) && key === 'd' && selectedId) { e.preventDefault(); handleLayerAction(selectedId, 'dup'); }
+            else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) { e.preventDefault(); handleLayerAction(selectedId, 'del'); }
+            else if (selectedId && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+              const L = doc.layers.find(x => x.id === selectedId);
+              if (!L || L.locked) return;
+              e.preventDefault();
+              const step = e.shiftKey ? 10 : 1;
+              if (e.key === 'ArrowUp') L.y -= step; if (e.key === 'ArrowDown') L.y += step;
+              if (e.key === 'ArrowLeft') L.x -= step; if (e.key === 'ArrowRight') L.x += step;
+              pushHistory(); renderInspector(); scheduleRender();
+            }
+          });
+
+          function renderTemplatesList() {
+            const filtersEl = document.getElementById('tpl-filters');
+            const el = document.getElementById('templates-list');
+            const countEl = document.getElementById('tpl-count');
+            if (!el) return;
+
+            if (filtersEl) {
+              filtersEl.innerHTML = TEMPLATE_CATEGORIES.map(cat => {
+                const active = cat === activeTplCategory;
+                return `<button data-cat="${cat}" class="tpl-cat-btn px-2 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer border ${active ? 'bg-cyanAccent/15 border-cyanAccent text-cyanAccent' : 'bg-obsidian border-line text-zinc-400 hover:text-zinc-200'}">${cat}</button>`;
+              }).join('');
+              filtersEl.querySelectorAll('.tpl-cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => { activeTplCategory = btn.dataset.cat; renderTemplatesList(); });
+              });
+            }
+
+            const list = activeTplCategory === 'All' ? TEMPLATES : TEMPLATES.filter(t => t.category === activeTplCategory);
+            if (countEl) countEl.textContent = `${list.length} shown`;
+
+            el.innerHTML = list.map(t => `
+              <button data-tpl="${t.id}" class="tpl-btn w-full p-2.5 rounded-xl bg-obsidian hover:bg-panelHover border border-line hover:border-cyanAccent/60 text-left transition cursor-pointer group overflow-hidden relative">
+                <div class="absolute left-0 top-0 bottom-0 w-1" style="background:${t.accent}"></div>
+                <div class="pl-2 flex items-center justify-between gap-2">
+                  <span class="font-bold text-xs text-zinc-100 group-hover:text-cyanAccent truncate">${t.name}</span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-panel border border-line text-zinc-400 font-mono shrink-0">${t.category}</span>
+                </div>
+                <div class="pl-2 text-[10px] text-zinc-500 mt-0.5 truncate">${t.tag}</div>
+              </button>
+            `).join('');
+            el.querySelectorAll('.tpl-btn').forEach(btn => { btn.addEventListener('click', () => loadTemplate(btn.dataset.tpl)); });
+          }
+
+          function renderLayersList() {
+            const box = document.getElementById('layers-list');
+            if (!box) return;
+            if (!doc.layers.length) { box.innerHTML = '<div class="text-center text-zinc-600 text-[11px] py-8">No layers yet. Tap + Add above.</div>'; return; }
+            box.innerHTML = [...doc.layers].reverse().map(L => {
+              const active = L.id === selectedId;
+              const icon = L.type === 'text' ? 'T' : L.type === 'image' ? 'PNG' : L.type === 'wanted' ? 'WTD' : L.type === 'mangastrip' ? 'MNG' : L.type === 'brushtag' ? 'TAG' : L.type === 'glow' ? 'FX' : 'SHP';
+              return `
+                <div data-id="${L.id}" class="layer-row flex items-center gap-1 p-2 rounded-lg border cursor-pointer transition ${active ? 'bg-cyanAccent/10 border-cyanAccent/60 text-white' : 'bg-obsidian/70 border-line hover:border-zinc-600 text-zinc-300'}">
+                  <span class="w-7 h-5 rounded bg-panel border border-line text-[9px] font-mono font-bold flex items-center justify-center text-cyanAccent shrink-0">${icon}</span>
+                  <span class="flex-1 truncate text-[11px] font-medium">${L.name}</span>
+                  <button data-act="addimg" class="px-1 py-0.5 rounded bg-cyanAccent/15 border border-cyanAccent/40 text-cyanAccent text-[9px] font-bold hover:bg-cyanAccent/25" title="Add Image Layer">+IMG</button>
+                  <button data-act="replace" class="px-1 py-0.5 rounded bg-goldAccent/15 border border-goldAccent/50 text-goldAccent text-[9px] font-bold hover:bg-goldAccent/25" title="Replace Layer Image">PNG</button>
+                  <button data-act="vis" class="p-0.5 ${L.visible ? 'text-zinc-300' : 'text-zinc-700'}" title="Visibility">${L.visible ? '👁' : '🚫'}</button>
+                  <button data-act="lock" class="p-0.5 ${L.locked ? 'text-goldAccent' : 'text-zinc-600'}" title="Lock">${L.locked ? '🔒' : '🔓'}</button>
+                  <button data-act="up" class="p-0.5 text-zinc-400 hover:text-white" title="Move Up">▲</button>
+                  <button data-act="down" class="p-0.5 text-zinc-400 hover:text-white" title="Move Down">▼</button>
+                  <button data-act="dup" class="p-0.5 text-zinc-400 hover:text-cyanAccent" title="Duplicate">⧉</button>
+                  <button data-act="del" class="p-0.5 text-zinc-400 hover:text-roseAccent" title="Delete">✕</button>
+                </div>
+              `;
+            }).join('');
+
+            box.querySelectorAll('.layer-row').forEach(row => {
+              const id = row.dataset.id;
+              row.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-act]');
+                if (btn) {
+                  e.stopPropagation();
+                  if (btn.dataset.act === 'replace') triggerReplaceImage(id);
+                  else if (btn.dataset.act === 'addimg') triggerAddImageOnLayer(id);
+                  else handleLayerAction(id, btn.dataset.act);
+                  return;
+                }
+                selectedId = id;
+                renderLayersList(); renderInspector(); scheduleRender();
+              });
+            });
+          }
+
+          function handleLayerAction(id, act) {
+            const i = doc.layers.findIndex(x => x.id === id);
+            if (i < 0) return;
+            const L = doc.layers[i];
+            if (act === 'vis') L.visible = !L.visible;
+            else if (act === 'lock') L.locked = !L.locked;
+            else if (act === 'up' && i < doc.layers.length - 1) [doc.layers[i], doc.layers[i + 1]] = [doc.layers[i + 1], doc.layers[i]];
+            else if (act === 'down' && i > 0) [doc.layers[i], doc.layers[i - 1]] = [doc.layers[i - 1], doc.layers[i]];
+            else if (act === 'dup') { const copy = JSON.parse(JSON.stringify(L)); copy.id = uid(); copy.name += ' Copy'; copy.x += 30; copy.y += 30; doc.layers.push(copy); selectedId = copy.id; }
+            else if (act === 'del') { doc.layers.splice(i, 1); if (selectedId === id) selectedId = null; }
+            pushHistory(); renderLayersList(); renderInspector(); scheduleRender();
+          }
+
+          function makeSlider(label, val, min, max, step, unit, onChange) {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1"><span class="text-zinc-400">${label}</span><div class="flex items-center gap-1"><input type="number" step="${step}" value="${val}" class="num-inp w-16 bg-obsidian border border-line focus:border-cyanAccent rounded px-1.5 py-0.5 text-right font-mono text-[10px] text-cyanAccent outline-none" /><span class="font-mono text-[10px] text-zinc-500">${unit}</span></div></div><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" class="w-full" />`;
+            const rangeInp = wrap.querySelector('input[type="range"]');
+            const numInp = wrap.querySelector('input[type="number"]');
+            rangeInp.addEventListener('input', () => {
+              numInp.value = rangeInp.value;
+              onChange(parseFloat(rangeInp.value));
+              scheduleRender();
+            });
+            rangeInp.addEventListener('change', () => pushHistory());
+            numInp.addEventListener('input', () => {
+              const v = parseFloat(numInp.value);
+              if (!Number.isNaN(v)) {
+                rangeInp.value = v;
+                onChange(v);
+                scheduleRender();
+              }
+            });
+            numInp.addEventListener('change', () => {
+              const v = parseFloat(numInp.value);
+              if (!Number.isNaN(v)) {
+                rangeInp.value = v;
+                onChange(v);
+                pushHistory();
+                scheduleRender();
+              }
+            });
+            return wrap;
+          }
+
+          function renderEffectsPanel() {
+            const body = document.getElementById('pane-effects');
+            if (!body) return;
+            body.innerHTML = '';
+            const bg = doc.bg;
+
+            const t1 = document.createElement('div');
+            t1.className = 'text-[10px] font-bold uppercase tracking-wider text-zinc-400';
+            t1.textContent = 'Wallpaper Background';
+            body.appendChild(t1);
+
+            const typeSel = document.createElement('select');
+            typeSel.className = 'w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200';
+            [['split', 'Editorial Split Gradient'], ['linear', 'Linear Gradient'], ['radial', 'Radial Gradient'], ['solid', 'Solid Color'], ['image', 'Custom PNG / JPG Image']].forEach(([v, label]) => {
+              const o = document.createElement('option'); o.value = v; o.textContent = label; if (bg.type === v) o.selected = true; typeSel.appendChild(o);
+            });
+            typeSel.onchange = (e) => { bg.type = e.target.value; pushHistory(); renderEffectsPanel(); scheduleRender(); };
+            body.appendChild(typeSel);
+
+            if (bg.type === 'image') {
+              const wrap = document.createElement('div');
+              wrap.className = 'space-y-2.5';
+              wrap.innerHTML = `
+                <label class="block w-full py-2.5 rounded-lg bg-obsidian hover:bg-panelHover border border-cyanAccent/50 text-cyanAccent font-semibold text-center cursor-pointer transition">
+                  ${bg.imageSrc ? 'Replace Wallpaper Image' : '+ Upload PNG / JPG as Wallpaper'}
+                  <input id="bg-img-upload" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                </label>
+                <select id="bg-img-fit" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200">
+                  <option value="cover" ${bg.fit === 'cover' ? 'selected' : ''}>Fill (Cover)</option>
+                  <option value="contain" ${bg.fit === 'contain' ? 'selected' : ''}>Fit (Contain)</option>
+                  <option value="stretch" ${bg.fit === 'stretch' ? 'selected' : ''}>Stretch</option>
+                </select>
+              `;
+              body.appendChild(wrap);
+              wrap.querySelector('#bg-img-upload').onchange = (e) => {
+                const f = e.target.files[0]; if (!f) return;
+                const r = new FileReader();
+                r.onload = (ev) => {
+                  const img = new Image();
+                  img.onload = () => { imgCache['bgCustom'] = img; bg.imageSrc = 'bgCustom'; bg.fit = bg.fit || 'cover'; pushHistory(); renderEffectsPanel(); scheduleRender(); showToast('Wallpaper image set!'); };
+                  img.src = ev.target.result;
+                };
+                r.readAsDataURL(f); e.target.value = '';
+              };
+              wrap.querySelector('#bg-img-fit').onchange = (e) => { bg.fit = e.target.value; pushHistory(); scheduleRender(); };
+              body.appendChild(makeSlider('Image Brightness', bg.imgBrightness ?? 100, 30, 180, 2, '%', v => bg.imgBrightness = v));
+              body.appendChild(makeSlider('Image Blur', bg.imgBlur ?? 0, 0, 30, 1, 'px', v => bg.imgBlur = v));
+              body.appendChild(makeSlider('Darken Overlay', bg.dim ?? 0, 0, 90, 1, '%', v => bg.dim = v));
+            } else {
+              const grid = document.createElement('div');
+              grid.className = 'grid grid-cols-2 gap-2';
+              grid.innerHTML = `
+                <div class="bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between"><span>Color 1</span><input id="eff-c1" type="color" value="${bg.color1}" class="w-6 h-6"/></div>
+                <div class="bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between"><span>Color 2</span><input id="eff-c2" type="color" value="${bg.color2}" class="w-6 h-6"/></div>
+              `;
+              body.appendChild(grid);
+              grid.querySelector('#eff-c1').oninput = (e) => { bg.color1 = e.target.value; scheduleRender(); };
+              grid.querySelector('#eff-c2').oninput = (e) => { bg.color2 = e.target.value; scheduleRender(); };
+              if (bg.type === 'split') {
+                const c3Row = document.createElement('div');
+                c3Row.className = 'bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between';
+                c3Row.innerHTML = `<span>Accent Panel Color</span><input id="eff-c3" type="color" value="${bg.color3 || '#d8be8e'}" class="w-6 h-6"/>`;
+                body.appendChild(c3Row);
+                c3Row.querySelector('#eff-c3').oninput = (e) => { bg.color3 = e.target.value; scheduleRender(); };
+              }
+              if (bg.type === 'linear') body.appendChild(makeSlider('Angle', bg.angle || 125, 0, 360, 1, '°', v => bg.angle = v));
+            }
+
+            const t2 = document.createElement('div');
+            t2.className = 'text-[10px] font-bold uppercase tracking-wider text-zinc-400 border-t border-line pt-3';
+            t2.textContent = 'Overlay Texture (21)';
+            body.appendChild(t2);
+            const ovSel = document.createElement('select');
+            ovSel.className = 'w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200';
+            [
+              ['none', 'None'], ['grid', 'Tech Grid (Cached)'], ['halftone', 'Halftone Dots (Cached)'], ['hexgrid', 'Hex Grid (Cached)'],
+              ['circuit', 'Circuit Board (Cached)'], ['crosshatch', 'Crosshatch (Cached)'], ['dots', 'Micro Dots (Cached)'], ['stripes', 'Diagonal Stripes (Cached)'],
+              ['diamond', 'Diamond Lattice (Cached)'], ['blueprint', 'Blueprint Grid (Cached)'], ['triangles', 'Geo Triangles (Cached)'], ['mesh', 'Cyber Mesh (Cached)'],
+              ['borderframe', 'Corner HUD Frame (Cached)'], ['speedlines', 'Speedlines (Animated)'], ['rain', 'Noir Rain (Animated)'], ['scanlines', 'CRT Scanlines (Animated)'],
+              ['rays', 'God Rays (Animated)'], ['aurora', 'Aurora Waves (Animated)'], ['matrixlines', 'Matrix Lines (Animated)'], ['pulsegrid', 'Pulse Rings (Animated)'], ['starsbg', 'Twinkling Stars BG (Animated)']
+            ].forEach(([v, label]) => {
+              const o = document.createElement('option'); o.value = v; o.textContent = label; if (bg.overlay === v) o.selected = true; ovSel.appendChild(o);
+            });
+            ovSel.onchange = (e) => { bg.overlay = e.target.value; pushHistory(); scheduleRender(); };
+            body.appendChild(ovSel);
+            body.appendChild(makeSlider('Vignette', bg.vignette, 0, 100, 1, '%', v => bg.vignette = v));
+            body.appendChild(makeSlider('Film Grain', bg.grain, 0, 80, 1, '%', v => bg.grain = v));
+
+            const t3 = document.createElement('div');
+            t3.className = 'text-[10px] font-bold uppercase tracking-wider text-zinc-400 border-t border-line pt-3';
+            t3.textContent = 'Live Particle FX (23)';
+            body.appendChild(t3);
+            const fxSel = document.createElement('select');
+            fxSel.className = 'w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200';
+            [
+              ['none', 'None'], ['lightning', 'Lightning Flash Arcs'], ['smoke', 'Drifting Smoke Mist'], ['sparks', 'Sparks'],
+              ['embers', 'Embers'], ['snow', 'Snow'], ['dust', 'Dust'], ['fireflies', 'Fireflies'],
+              ['stars', 'Twinkling Stars'], ['bokeh', 'Bokeh Glow'], ['confetti', 'Confetti'], ['bubbles', 'Rising Bubbles'],
+              ['petals', 'Falling Petals'], ['ash', 'Falling Ash'], ['matrix', 'Digital Rain'], ['meteors', 'Meteors'],
+              ['hearts', 'Floating Hearts'], ['rainDrops', 'Heavy Rain Drops'], ['orbs', 'Energy Orbs'], ['glitters', 'Glitters'],
+              ['wisps', 'Mystic Wisps'], ['runes', 'Floating Runes'], ['sparkles', 'Sparkles']
+            ].forEach(([v, label]) => {
+              const o = document.createElement('option'); o.value = v; o.textContent = label; if (bg.fxType === v) o.selected = true; fxSel.appendChild(o);
+            });
+            fxSel.onchange = (e) => { bg.fxType = e.target.value; pushHistory(); scheduleRender(); };
+            body.appendChild(fxSel);
+
+            const fxc = document.createElement('div');
+            fxc.className = 'bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between';
+            fxc.innerHTML = `<span>FX Color</span><input id="eff-fxc" type="color" value="${bg.fxColor}" class="w-6 h-6"/>`;
+            body.appendChild(fxc);
+            fxc.querySelector('#eff-fxc').oninput = (e) => { bg.fxColor = e.target.value; scheduleRender(); };
+
+            const dirSel = document.createElement('select');
+            dirSel.className = 'w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200';
+            [['auto', 'Direction: Auto'], ['down', 'Direction: Falling ↓'], ['up', 'Direction: Rising ↑']].forEach(([v, label]) => {
+              const o = document.createElement('option'); o.value = v; o.textContent = label; if ((bg.fxDirection || 'auto') === v) o.selected = true; dirSel.appendChild(o);
+            });
+            dirSel.onchange = (e) => { bg.fxDirection = e.target.value; pushHistory(); scheduleRender(); };
+            body.appendChild(dirSel);
+
+            body.appendChild(makeSlider('FX Intensity', bg.fxIntensity, 0, 100, 1, '%', v => bg.fxIntensity = v));
+            body.appendChild(makeSlider('FX Speed', bg.fxSpeed ?? 100, 20, 260, 5, '%', v => bg.fxSpeed = v));
+            body.appendChild(makeSlider('FX Size', bg.fxSize ?? 100, 40, 220, 5, '%', v => bg.fxSize = v));
+          }
+
+          function renderInspector() {
+            const body = document.getElementById('pane-properties');
+            const titleEl = document.getElementById('inspector-title');
+            const typeEl = document.getElementById('inspector-type');
+            if (!body) return;
+            body.innerHTML = '';
+
+            const L = selectedId ? doc.layers.find(x => x.id === selectedId) : null;
+            if (!L) {
+              if (titleEl) titleEl.textContent = 'Canvas Properties';
+              if (typeEl) typeEl.textContent = 'GLOBAL';
+              body.innerHTML = '<div class="text-zinc-500 text-xs">Select any layer on the canvas or in Layers to edit its properties, or switch to the Effects tab for background & FX.</div>';
+              return;
+            }
+
+            if (titleEl) titleEl.textContent = L.name;
+            if (typeEl) typeEl.textContent = L.type.toUpperCase();
+
+            const imgBox = document.createElement('div');
+            imgBox.className = 'grid grid-cols-2 gap-1.5';
+            imgBox.innerHTML = `
+              <button id="btn-replace-png" class="py-2 px-2 rounded-xl bg-gradient-to-r from-goldAccent to-amber-500 text-obsidian font-bold text-[11px] cursor-pointer transition">Replace Image</button>
+              <button id="btn-add-img-layer" class="py-2 px-2 rounded-xl bg-cyanAccent/15 border border-cyanAccent/50 text-cyanAccent font-bold text-[11px] cursor-pointer transition">+ Add Image</button>
+            `;
+            body.appendChild(imgBox);
+            imgBox.querySelector('#btn-replace-png').onclick = () => triggerReplaceImage(L.id);
+            imgBox.querySelector('#btn-add-img-layer').onclick = () => triggerAddImageOnLayer(L.id);
+
+            if ((L.type === 'wanted' || L.type === 'mangastrip') && L.customImgSrc) {
+              const clrBtn = document.createElement('button');
+              clrBtn.className = 'w-full py-1.5 px-2 rounded-lg bg-obsidian border border-line hover:border-roseAccent/60 text-roseAccent text-[10px] font-semibold cursor-pointer';
+              clrBtn.textContent = 'Clear Card Image';
+              clrBtn.onclick = () => { delete L.customImgSrc; delete L.customImgName; pushHistory(); renderInspector(); scheduleRender(); };
+              body.appendChild(clrBtn);
+            }
+
+            const qa = document.createElement('div');
+            qa.className = 'grid grid-cols-4 gap-1.5';
+            qa.innerHTML = `
+              <button id="qa-cx" class="py-1.5 px-1 rounded-lg bg-obsidian border border-line hover:border-cyanAccent/60 text-[10px] font-semibold text-zinc-200 cursor-pointer">Center X</button>
+              <button id="qa-cy" class="py-1.5 px-1 rounded-lg bg-obsidian border border-line hover:border-cyanAccent/60 text-[10px] font-semibold text-zinc-200 cursor-pointer">Center Y</button>
+              <button id="qa-cb" class="py-1.5 px-1 rounded-lg bg-obsidian border border-line hover:border-cyanAccent/60 text-[10px] font-semibold text-cyanAccent cursor-pointer">Both</button>
+              <button id="qa-rst" class="py-1.5 px-1 rounded-lg bg-obsidian border border-line hover:border-goldAccent/60 text-[10px] font-semibold text-goldAccent cursor-pointer">Reset</button>
+            `;
+            body.appendChild(qa);
+            qa.querySelector('#qa-cx').onclick = () => { L.x = Math.round(doc.width / 2); pushHistory(); renderInspector(); scheduleRender(); };
+            qa.querySelector('#qa-cy').onclick = () => { L.y = Math.round(doc.height / 2); pushHistory(); renderInspector(); scheduleRender(); };
+            qa.querySelector('#qa-cb').onclick = () => { L.x = Math.round(doc.width / 2); L.y = Math.round(doc.height / 2); pushHistory(); renderInspector(); scheduleRender(); };
+            qa.querySelector('#qa-rst').onclick = () => { L.scale = 1; L.rot = 0; L.opacity = 1; L.flipH = false; L.flipV = false; pushHistory(); renderInspector(); scheduleRender(); };
+
+            body.appendChild(makeSlider('Pos X', L.x, -400, doc.width + 400, 5, '', v => L.x = v));
+            body.appendChild(makeSlider('Pos Y', L.y, -400, doc.height + 400, 5, '', v => L.y = v));
+            body.appendChild(makeSlider('Scale', L.scale, 0.15, 3.5, 0.02, '×', v => L.scale = v));
+            body.appendChild(makeSlider('Rotation', L.rot || 0, -180, 180, 1, '°', v => L.rot = v));
+            body.appendChild(makeSlider('Opacity', Math.round(L.opacity * 100), 0, 100, 1, '%', v => L.opacity = v / 100));
+
+            const blendSel = document.createElement('select');
+            blendSel.className = 'w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200';
+            ['source-over', 'screen', 'overlay', 'multiply', 'lighten', 'soft-light'].forEach(m => {
+              const opt = document.createElement('option'); opt.value = m; opt.textContent = m; if (L.blend === m) opt.selected = true; blendSel.appendChild(opt);
+            });
+            blendSel.onchange = (e) => { L.blend = e.target.value; pushHistory(); scheduleRender(); };
+            body.appendChild(blendSel);
+
+            if (L.type === 'text') {
+              const tSec = document.createElement('div');
+              tSec.className = 'space-y-2.5 border-t border-line pt-3';
+              tSec.innerHTML = `
+                <textarea id="inp-text" rows="2" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-white resize-none">${L.text}</textarea>
+                <select id="inp-font" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-2 text-zinc-200">
+                  ${['Orbitron', 'Bebas Neue', 'Oswald', 'Inter', 'Noto Sans JP'].map(f => `<option value="${f}" ${L.font === f ? 'selected' : ''}>${f}</option>`).join('')}
+                </select>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button data-align="left" class="al-btn py-1.5 rounded bg-obsidian border ${L.align === 'left' ? 'border-cyanAccent text-cyanAccent' : 'border-line'}">Left</button>
+                  <button data-align="center" class="al-btn py-1.5 rounded bg-obsidian border ${L.align === 'center' ? 'border-cyanAccent text-cyanAccent' : 'border-line'}">Center</button>
+                  <button data-align="right" class="al-btn py-1.5 rounded bg-obsidian border ${L.align === 'right' ? 'border-cyanAccent text-cyanAccent' : 'border-line'}">Right</button>
+                </div>
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer"><input id="inp-hollow" type="checkbox" ${L.hollow ? 'checked' : ''} /> Hollow Outline Text</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between"><span>Color</span><input id="inp-tc" type="color" value="${L.color}" class="w-6 h-6"/></div>
+                  <div class="bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between"><span>Stroke</span><input id="inp-sc" type="color" value="${L.strokeColor || '#000000'}" class="w-6 h-6"/></div>
+                </div>
+              `;
+              body.appendChild(tSec);
+              tSec.querySelector('#inp-text').oninput = (e) => { L.text = e.target.value; scheduleRender(); };
+              tSec.querySelector('#inp-font').onchange = (e) => { L.font = e.target.value; pushHistory(); scheduleRender(); };
+              tSec.querySelectorAll('.al-btn').forEach(b => b.onclick = () => { L.align = b.dataset.align; pushHistory(); renderInspector(); scheduleRender(); });
+              tSec.querySelector('#inp-hollow').onchange = (e) => { L.hollow = e.target.checked; pushHistory(); scheduleRender(); };
+              tSec.querySelector('#inp-tc').oninput = (e) => { L.color = e.target.value; scheduleRender(); };
+              tSec.querySelector('#inp-sc').oninput = (e) => { L.strokeColor = e.target.value; scheduleRender(); };
+              body.appendChild(makeSlider('Font Size', L.size, 14, 300, 2, 'px', v => L.size = v));
+              body.appendChild(makeSlider('Letter Spacing', L.letterSpacing || 0, -4, 32, 1, 'px', v => L.letterSpacing = v));
+              body.appendChild(makeSlider('Line Height', L.lineHeight || 1.05, 0.75, 1.6, 0.05, '×', v => L.lineHeight = v));
+              body.appendChild(makeSlider('Stroke Width', L.strokeWidth || 0, 0, 16, 1, 'px', v => L.strokeWidth = v));
+            } else if (L.type === 'wanted') {
+              const wSec = document.createElement('div');
+              wSec.className = 'space-y-2 border-t border-line pt-3';
+              wSec.innerHTML = `
+                <input id="w-hdr" value="${L.header || 'WANTED'}" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-white" />
+                <input id="w-name" value="${L.charName || 'HERO'}" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-white" />
+                <input id="w-bounty" value="${L.bounty || '฿ 3,000,000,000-'}" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-white" />
+              `;
+              body.appendChild(wSec);
+              wSec.querySelector('#w-hdr').oninput = (e) => { L.header = e.target.value; scheduleRender(); };
+              wSec.querySelector('#w-name').oninput = (e) => { L.charName = e.target.value; scheduleRender(); };
+              wSec.querySelector('#w-bounty').oninput = (e) => { L.bounty = e.target.value; scheduleRender(); };
+            } else if (L.type === 'brushtag') {
+              const bSec = document.createElement('div');
+              bSec.className = 'space-y-2 border-t border-line pt-3';
+              bSec.innerHTML = `<input id="b-txt" value="${L.text || 'DRUMS OF LIBERATION'}" class="w-full bg-obsidian border border-line rounded-lg px-2.5 py-1.5 text-white" />`;
+              body.appendChild(bSec);
+              bSec.querySelector('#b-txt').oninput = (e) => { L.text = e.target.value; scheduleRender(); };
+            } else if (L.type === 'image') {
+              body.appendChild(makeSlider('Brightness', L.brightness ?? 100, 40, 180, 2, '%', v => L.brightness = v));
+              body.appendChild(makeSlider('Contrast', L.contrast ?? 100, 40, 180, 2, '%', v => L.contrast = v));
+              body.appendChild(makeSlider('Saturation', L.saturate ?? 100, 0, 200, 2, '%', v => L.saturate = v));
+              body.appendChild(makeSlider('Blur', L.blur ?? 0, 0, 24, 1, 'px', v => L.blur = v));
+              body.appendChild(makeSlider('Rim Glow', L.rimGlow || 0, 0, 100, 2, '%', v => L.rimGlow = v));
+              const rimRow = document.createElement('div');
+              rimRow.className = 'bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between';
+              rimRow.innerHTML = `<span>Rim Color</span><input id="inp-rimc" type="color" value="${L.rimColor || '#fef08a'}" class="w-6 h-6"/>`;
+              body.appendChild(rimRow);
+              rimRow.querySelector('#inp-rimc').oninput = (e) => { L.rimColor = e.target.value; scheduleRender(); };
+            }
+
+            const shSec = document.createElement('div');
+            shSec.className = 'space-y-2.5 border-t border-line pt-3';
+            shSec.innerHTML = `<div class="bg-obsidian p-2 rounded-lg border border-line flex items-center justify-between"><span>Glow Color</span><input id="inp-shc" type="color" value="${L.glowColor || '#06b6d4'}" class="w-6 h-6"/></div>`;
+            body.appendChild(shSec);
+            shSec.querySelector('#inp-shc').oninput = (e) => { L.glowColor = e.target.value; scheduleRender(); };
+            body.appendChild(makeSlider('Glow Blur', L.glowBlur || 0, 0, 80, 1, 'px', v => L.glowBlur = v));
+          }
+
+          function exportImage(fmt) {
+            const off = document.createElement('canvas');
+            renderScene(off, doc.width, doc.height, false, 0);
+            const a = document.createElement('a');
+            a.download = `APEX_WALL_${doc.width}x${doc.height}_${Date.now()}.${fmt}`;
+            a.href = off.toDataURL(fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.94);
+            a.click();
+            showToast(`Exported ${doc.width}×${doc.height} ${fmt.toUpperCase()}!`);
+          }
+
+          function exportVideo() {
+            const overlay = document.getElementById('video-overlay'), bar = document.getElementById('video-bar'), pctEl = document.getElementById('video-pct'), recLabel = document.getElementById('video-rec-label');
+            const secs = videoDuration || 5;
+            if (recLabel) recLabel.textContent = `RECORDING ${secs}s LOOP`;
+            overlay.classList.remove('hidden');
+
+            const off = document.createElement('canvas');
+            const isPortrait = doc.height > doc.width;
+            const ew = isPortrait ? 720 : 1280, eh = isPortrait ? 1280 : 720;
+            const stream = off.captureStream(30);
+            if (typeof MediaRecorder === 'undefined') { overlay.classList.add('hidden'); showToast('Video export not supported', true); return; }
+            let mime = 'video/mp4', ext = 'mp4';
+            if (!MediaRecorder.isTypeSupported(mime)) { mime = 'video/webm;codecs=vp9'; ext = 'webm'; if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm'; }
+
+            const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+            const chunks = [];
+            rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+            rec.onstop = () => {
+              const blob = new Blob(chunks, { type: mime });
+              const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `APEX_WALL_LOOP_${secs}s.${ext}`; a.click();
+              overlay.classList.add('hidden'); bar.style.width = '0%'; showToast(`${secs}s Video Exported (.${ext.toUpperCase()})!`);
+            };
+            rec.start();
+            const start = performance.now(), dur = secs * 1000;
+            function step() {
+              const elapsed = performance.now() - start, pct = Math.min(100, Math.round((elapsed / dur) * 100));
+              bar.style.width = pct + '%'; pctEl.textContent = pct + '%';
+              renderScene(off, ew, eh, false, elapsed * PHASE_RATE);
+              if (elapsed < dur) requestAnimationFrame(step); else rec.stop();
+            }
+            step();
+          }
+
+          function saveJson() {
+            const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-wall-project.json'; a.click();
+            showToast('Project JSON saved!');
+          }
+
+          function handleLoadJson(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+              try {
+                doc = JSON.parse(ev.target.result); selectedId = null; pushHistory();
+                renderLayersList(); renderInspector(); renderEffectsPanel(); scheduleRender(); showToast('Project loaded!');
+              } catch { showToast('Invalid JSON file', true); }
+            };
+            r.readAsText(f);
+          }
+
+          document.getElementById('dt-tab-layers').onclick = () => setDesktopLeftTab('layers');
+          document.getElementById('dt-tab-templates').onclick = () => setDesktopLeftTab('templates');
+          document.getElementById('dt-tab-effects').onclick = () => setDesktopLeftTab('effects');
+          document.querySelectorAll('.mob-nav-btn').forEach(b => b.onclick = () => setMobileTab(b.dataset.mobTab));
+          document.getElementById('mob-tab-full').onclick = toggleMobileFullPreview;
+          document.getElementById('btn-select-bg').onclick = () => { selectedId = null; renderLayersList(); renderInspector(); scheduleRender(); if (window.innerWidth < 1024) setMobileTab('properties'); };
+
+          function addLayerAndSelect(L) {
+            doc.layers.push(L); selectedId = L.id; pushHistory(); renderLayersList(); renderInspector(); scheduleRender();
+          }
+
+          document.getElementById('btn-add-text').onclick = () => addLayerAndSelect({ id: uid(), type: 'text', name: 'New Text', text: 'APEX WALL', font: 'Orbitron', size: 110, color: '#ffffff', align: 'center', letterSpacing: 4, lineHeight: 1.05, hollow: false, strokeWidth: 0, strokeColor: '#000000', x: doc.width / 2, y: doc.height / 2, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 18 });
+          document.getElementById('btn-add-glow').onclick = () => addLayerAndSelect({ id: uid(), type: 'glow', name: 'Glow Orb', x: doc.width / 2, y: doc.height / 2, radius: 360, color: '#f59e0b', scale: 1, rot: 0, opacity: 0.45, blend: 'screen', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#f59e0b', glowBlur: 0 });
+          document.getElementById('btn-add-shape').onclick = () => addLayerAndSelect({ id: uid(), type: 'shape', name: 'Accent Shape', shapeType: 'rect', x: doc.width / 2, y: doc.height / 2, w: 420, h: 280, color: '#111827', stroke: '#06b6d4', strokeWidth: 4, scale: 1, rot: 0, opacity: 0.85, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#06b6d4', glowBlur: 14 });
+          document.getElementById('btn-add-wanted').onclick = () => addLayerAndSelect({ id: uid(), type: 'wanted', name: 'WANTED Card', header: 'WANTED', status: 'DEAD OR ALIVE', charName: 'GEAR FIVE', bounty: '฿ 3,000,000,000-', footer: 'MARINE', paperColor: '#d8be8e', inkColor: '#2a1808', accentColor: '#b91c1c', x: doc.width * 0.82, y: doc.height / 2, w: 390, h: 550, scale: 1, rot: 8, opacity: 0.98, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 32 });
+          document.getElementById('btn-add-manga').onclick = () => addLayerAndSelect({ id: uid(), type: 'mangastrip', name: 'Manga Strip', x: doc.width * 0.14, y: doc.height / 2, w: 380, h: 1220, color: '#0b0c12', accentColor: '#e11d48', strokeWidth: 4, scale: 1, rot: -10, opacity: 0.72, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 18 });
+          document.getElementById('btn-add-watermark').onclick = () => addLayerAndSelect({ id: uid(), type: 'text', name: 'Watermark Kanji', text: 'ギア5', font: 'Noto Sans JP', size: 240, color: '#fef08a', align: 'center', letterSpacing: 6, lineHeight: 1.0, hollow: true, strokeWidth: 5, strokeColor: '#fef08a', x: doc.width / 2, y: doc.height * 0.64, scale: 1, rot: -4, opacity: 0.22, blend: 'screen', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#f59e0b', glowBlur: 20 });
+          document.getElementById('btn-add-brushtag').onclick = () => addLayerAndSelect({ id: uid(), type: 'brushtag', name: 'Brush Tag', text: 'DRUMS OF LIBERATION', font: 'Oswald', color: '#dc2626', textColor: '#ffffff', x: doc.width * 0.2, y: doc.height * 0.38, w: 410, h: 58, scale: 1, rot: -2, opacity: 0.96, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, glowColor: '#000000', glowBlur: 14 });
+
+          document.getElementById('input-add-image').onchange = (e) => {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+              const img = new Image();
+              img.onload = () => {
+                const key = 'usr_' + uid(); imgCache[key] = img;
+                const aspect = img.naturalWidth / Math.max(1, img.naturalHeight), w = Math.min(720, doc.width * 0.65);
+                addLayerAndSelect({ id: uid(), type: 'image', name: f.name.slice(0, 18), src: key, x: doc.width / 2, y: doc.height / 2, w, h: w / aspect, scale: 1, rot: 0, opacity: 1, blend: 'source-over', visible: true, locked: false, flipH: false, flipV: false, brightness: 100, contrast: 100, saturate: 100, blur: 0, rimGlow: 0, rimColor: '#fef08a', glowColor: '#06b6d4', glowBlur: 0 });
+                showToast('Image added!');
+              };
+              img.src = ev.target.result;
+            };
+            r.readAsDataURL(f); e.target.value = '';
+          };
+
+          document.getElementById('select-res').onchange = (e) => {
+            const [w, h] = e.target.value.split('x').map(Number);
+            const oldW = doc.width, oldH = doc.height; doc.width = w; doc.height = h;
+            reflowLayers(oldW, oldH, w, h); pushHistory(); renderInspector(); drawPreviewNow();
+            showToast(`Auto-reflowed to ${w}×${h}`);
+          };
+
+          document.getElementById('btn-live').onclick = () => {
+            liveAnim = !liveAnim;
+            document.getElementById('live-dot').className = liveAnim ? 'w-2 h-2 rounded-full bg-goldAccent animate-pulse' : 'w-2 h-2 rounded-full bg-zinc-600';
+            if (liveAnim) { fpsFrames = 0; fpsLastUpdate = performance.now(); if (!animLoopId) loopFX(); }
+          };
+
+          function loopFX() {
+            if (!liveAnim) { animLoopId = null; animPhase = 0; lastFrameTime = null; scheduleRender(); return; }
+            const now = performance.now();
+            if (lastFrameTime === null) lastFrameTime = now;
+            const dt = Math.min(now - lastFrameTime, 100); lastFrameTime = now;
+            animPhase += dt * PHASE_RATE; drawPreviewNow(); animLoopId = requestAnimationFrame(loopFX);
+          }
+
+          document.getElementById('btn-undo').onclick = () => { if (historyIndex > 0) { historyIndex--; doc = JSON.parse(history[historyIndex]); updateUndoRedoButtons(); renderLayersList(); renderInspector(); renderEffectsPanel(); scheduleRender(); } };
+          document.getElementById('btn-redo').onclick = () => { if (historyIndex < history.length - 1) { historyIndex++; doc = JSON.parse(history[historyIndex]); updateUndoRedoButtons(); renderLayersList(); renderInspector(); renderEffectsPanel(); scheduleRender(); } };
+
+          document.getElementById('btn-save-json').onclick = saveJson;
+          document.getElementById('mob-save-json').onclick = saveJson;
+          document.getElementById('input-load-json').onchange = handleLoadJson;
+          document.getElementById('mob-load-json').onchange = handleLoadJson;
+
+          document.getElementById('btn-export-png').onclick = () => exportImage('png');
+          document.getElementById('btn-export-jpg').onclick = () => exportImage('jpg');
+          function setVideoDuration(v) {
+            videoDuration = parseInt(v, 10) || 5;
+            const dSel = document.getElementById('video-duration'), mSel = document.getElementById('mob-video-duration'), mobLabel = document.getElementById('mob-video-label');
+            if (dSel) dSel.value = String(videoDuration); if (mSel) mSel.value = String(videoDuration);
+            if (mobLabel) mobLabel.textContent = `Record ${videoDuration}s Animated Loop`;
+          }
+          document.getElementById('video-duration').onchange = (e) => setVideoDuration(e.target.value);
+          document.getElementById('mob-video-duration').onchange = (e) => setVideoDuration(e.target.value);
+          setVideoDuration(5);
+
+          document.getElementById('btn-export-video').onclick = exportVideo;
+          document.getElementById('mob-export-png').onclick = () => exportImage('png');
+          document.getElementById('mob-export-jpg').onclick = () => exportImage('jpg');
+          document.getElementById('mob-export-video').onclick = exportVideo;
+
+          // Keep keyboard open on mobile: prevent re-parenting active inputs & lock focus during viewport shrink
+          let activeTypingEl = null;
+          let focusGuardTimer = null;
+          document.addEventListener('focusin', (e) => {
+            const t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+              if (t.type !== 'range' && t.type !== 'color' && t.type !== 'file') {
+                activeTypingEl = t;
+              }
+            }
+          }, true);
+          document.addEventListener('focusout', (e) => {
+            const t = e.target;
+            if (t && t === activeTypingEl) {
+              clearTimeout(focusGuardTimer);
+              focusGuardTimer = setTimeout(() => {
+                const cur = document.activeElement;
+                const stillInDom = activeTypingEl && activeTypingEl.isConnected;
+                const userTappedElsewhere = cur && cur !== document.body && cur !== document.documentElement;
+                if (stillInDom && !userTappedElsewhere && window.innerWidth < 1024) {
+                  try { activeTypingEl.focus({ preventScroll: true }); } catch (ignore) {}
+                }
+                activeTypingEl = null;
+              }, 120);
+            }
+          }, true);
+          if (window.visualViewport) {
+            let lastVvW = window.visualViewport.width;
+            window.visualViewport.addEventListener('resize', () => {
+              const vvW = Math.round(window.visualViewport.width);
+              const isDesktop = window.innerWidth >= 1024;
+              const active = document.activeElement;
+              const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
+              if (!isTyping && (vvW !== lastVvW || isDesktop !== lastLayoutIsDesktop)) {
+                lastVvW = vvW;
+                syncLayoutMode();
+              }
+              scheduleRender();
+            });
+          }
+
+          renderTemplatesList();
+          renderEffectsPanel();
+          syncLayoutMode();
+          loadTemplate('one-piece-gear5-drums');
+        } catch (err) {
+          console.error('APEX WALL STUDIO Error:', err);
+          showToast('Error: ' + (err && err.message ? err.message : 'Boot failed'), true);
+        }
+      }
+
+      if (document.readyState !== 'loading') boot();
+      else document.addEventListener('DOMContentLoaded', boot);
+    })();
+  </script>
+</body>
+</html>
